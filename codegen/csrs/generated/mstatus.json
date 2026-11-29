@@ -1,0 +1,936 @@
+{
+  "info": {
+    "file-name": "mstatus.json",
+    "csr-name": "mstatus",
+    "generated-date": "11/29/2026",
+    "generated-time": "15:13:52"
+  },
+  "csr": {
+    "name": "mstatus",
+    "full-name": "Machine Status",
+    "alias": null,
+    "address": "0x300",
+    "indirect-address": null,
+    "indirect-slot": null,
+    "virtual-address": null,
+    "writable": true,
+    "priv-mode": "M",
+    "length": "MXLEN",
+    "description": "The mstatus register tracks and controls the hart's current operating state.",
+    "defined-by": {
+      "op": "leaf",
+      "xlen": null,
+      "extensions": [
+        {
+          "name": "Sm",
+          "version": null
+        }
+      ],
+      "conditions": []
+    },
+    "sw-read": null,
+    "sw-write": null,
+    "fields": {
+      "SIE": {
+        "long-name": "S-mode Interrupt Enable",
+        "alias": null,
+        "location": "1",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Written by hardware in two cases:\n\n* Written with the value 0 when entering (H)S-mode from an exception/interrupt.\n* Written with the prior value of `mstatus.SPIE` when returning from an exception via `sret` in (H)S-mode or (unlikely) M-mode.\n\nAffects execution by:\n\n* When 0, all (H)S-mode interrupts are disabled when the current privilege level is (H)S (M-mode interrupts are still enabled).\n* When 1, (H)S-mode interrupts that are not otherwise disabled with a field in `sie` are enabled.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return (CSR[misa].S == 1'b1) ? CsrFieldType::RWH : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "if (CSR[misa].S == 1'b1) {\n  return UNDEFINED_LEGAL;\n}\nreturn 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MIE": {
+        "long-name": "M-mode Interrupt Enable",
+        "alias": null,
+        "location": "3",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Written by hardware in two cases:\n\n* Written with the value 0 when entering M-mode from an exception/interrupt.\n* Written with the prior value of `mstatus.MPIE` when returning from an exception in M-mode (via `mret`).\n\nAffects execution by:\n\n* When 0, all interrupts are disabled when the current privilege level is M.\n* When 1, interrupts that are not otherwise disabled with a field in `mie` are enabled.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SPIE": {
+        "long-name": "S-mode Previous Interrupt Enable",
+        "alias": null,
+        "location": "5",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Written by hardware in two cases:\n\n* Written with prior value of `mstatus.SIE` when entering (H)S-mode from an exception/interrupt.\n* Written with the value 1 when returning from an exception via the `sret` instruction in (H)S-mode or (unlikely) M-mode.\n\nCan also be written by software without immediate side effect.\n\nOther than serving as a record of nested traps as described above, `mstatus.SPIE` does not affect execution.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return (CSR[misa].S == 1'b1) ? CsrFieldType::RWH : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "if (CSR[misa].S == 1'b1) {\n  return UNDEFINED_LEGAL;\n}\nreturn 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "UBE": {
+        "long-name": "U-mode Big Endian",
+        "alias": null,
+        "location": "6",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Controls the endianness of U-mode (0 = little, 1 = big).\nInstructions are always little endian, regardless of the data setting.\n\n[when,\"U_MODE_ENDIANNESS == 'little'\"]\nSince the CPU does not support big endian in U-mode, this is hardwired to 0.\n\n[when,\"U_MODE_ENDIANNESS == 'big'\"]\nSince the CPU does not support little endian in U-mode, this is hardwired to 1.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "U",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return (U_MODE_ENDIANNESS == \"dynamic\") ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "if (U_MODE_ENDIANNESS == \"little\") {\n  return 0;\n} else if (U_MODE_ENDIANNESS == \"big\") {\n  return 1;\n} else {\n  return UNDEFINED_LEGAL;\n}"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MPIE": {
+        "long-name": "M-mode Previous Interrupt Enable",
+        "alias": null,
+        "location": "7",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Written by hardware in two cases:\n\n* Written with prior value of `mstatus.MIE` when entering M-mode from an exception/interrupt.\n* Written with the value 1 when returning from an exception in M-mode (via the `mret` instruction).\n\nCan also be written by software without immediate side effect.\n\nOther than serving as a record of nested traps as described above, `mstatus.MPIE` does not affect execution.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SPP": {
+        "long-name": "S-mode Previous Privilege",
+        "alias": null,
+        "location": "8",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Written by hardware in two cases:\n\n* Written with the prior nominal privilege level when entering (H)S-mode from an exception/interrupt.\n* Written with 0 when executing an `sret` instruction to return from an exception in (H)S-mode or (unlikely) M-mode.\n\nCan also be written by software without immediate side-effect.\n\nAffects execution in one case:\n\n* On a return from an exception using the `sret` instruction in (H)S-mode or (unlikely) M-mode,\n  the machine will enter the privilege level stored in SPP before clearing the field.\n\nNotably, `mstatus.SPP` does not affect exception return in VS-mode (see `vsstatus.SPP`).",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "if (csr_value.SPP == 2'b10) {\n  return UNDEFINED_LEGAL_DETERMINISTIC;\n} else {\n  return csr_value.SPP;\n}"
+      },
+      "VS": {
+        "long-name": "Vector context Status",
+        "alias": null,
+        "location": "10-9",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "When 0, vector instructions (from the V extension) are disabled, and cause ILLEGAL INSTRUCTION exceptions.\nWhen a vector register or vector CSR is written, VS obtains the value 3.\nValues 1 and 2 are valid write values for software, but are not interpreted by hardware\nother than to possibly enable a previously-disabled vector unit.",
+        "defined-by": {
+          "op": "anyOf",
+          "xlen": null,
+          "extensions": [],
+          "conditions": [
+            {
+              "op": "leaf",
+              "xlen": null,
+              "extensions": [
+                {
+                  "name": "Zvl32b",
+                  "version": null
+                }
+              ],
+              "conditions": []
+            },
+            {
+              "op": "leaf",
+              "xlen": null,
+              "extensions": [
+                {
+                  "name": "S",
+                  "version": null
+                }
+              ],
+              "conditions": []
+            }
+          ]
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "if (implemented?(ExtensionName::V) && (!MISA_CSR_IMPLEMENTED || CSR[misa].V == 1'b1)) {\n  # \"If the V extension is implemented, the VS field shall not be read-only zero.\"\n  return CsrFieldType::RWH;\n} else if (MISA_CSR_IMPLEMENTED && (CSR[misa].S == 1'b0) && (CSR[misa].V == 1'b0)) {\n  # \"If neither the V extension nor S-mode is implemented, then VS is read-only zero\"\n  return CsrFieldType::RO;\n} else {\n  # \" If S-mode is implemented but the V extension is not, VS may optionally be read-only zero.\"\n  # there will be no hardware update in this case because we know the V extension isn't implemented\n  return $array_size(MSTATUS_VS_LEGAL_VALUES) == 1 ? CsrFieldType::RO : CsrFieldType::RW;\n}"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "if ((!implemented?(ExtensionName::S) && !implemented?(ExtensionName::V)) || (MISA_CSR_IMPLEMENTED && (CSR[misa].S == 1'b0) && (CSR[misa].V == 1'b0))) {\n  # must be read-only-0\n  return 0;\n}\nreturn $array_size(MSTATUS_VS_LEGAL_VALUES) == 1 ? MSTATUS_VS_LEGAL_VALUES[0] : UNDEFINED_LEGAL;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "if ((!implemented?(ExtensionName::S) && !implemented?(ExtensionName::V)) || (MISA_CSR_IMPLEMENTED && (CSR[misa].S == 1'b0) && (CSR[misa].V == 1'b0))) {\n  # must be read-only-0\n  return 0;\n}\nreturn $array_includes?(MSTATUS_VS_LEGAL_VALUES, csr_value.VS) ? csr_value.VS : UNDEFINED_LEGAL_DETERMINISTIC;"
+      },
+      "MPP": {
+        "long-name": "M-mode Previous Privilege",
+        "alias": null,
+        "location": "12-11",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Written by hardware in two cases:\n\n* Written with the prior nominal privilege level when entering M-mode from an exception/interrupt.\n* Written with 0 when executing an `mret` instruction to return from an exception in M-mode.\n\nCan also be written by software without immediate side-effect.\n\nAffects execution in two cases:\n\n* On a return from an exception from M-mode, the machine will\nenter the privilege level stored in MPP before clearing the field.\n* When `mstatus.MPRV` is set, loads and stores behave as if the current privilege level were MPP.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return 2'b11;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "if (csr_value.MPP == 2'b01 && !implemented?(ExtensionName::S)) {\n  return UNDEFINED_LEGAL_DETERMINISTIC;\n} else if (csr_value.MPP == 2'b00 && !implemented?(ExtensionName::U)) {\n  return UNDEFINED_LEGAL_DETERMINISTIC;\n} else if (csr_value.MPP == 2'b10) {\n  # never a valid value\n  return UNDEFINED_LEGAL_DETERMINISTIC;\n} else {\n  return csr_value.MPP;\n}"
+      },
+      "FS": {
+        "long-name": "Floating point context Status",
+        "alias": null,
+        "location": "14-13",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "When 0, floating point instructions (from F and D extensions) are disabled,\nand cause `ILLEGAL INSTRUCTION` exceptions.\nWhen a floating point register, or the fCSR register is written, FS obtains the value 3.\nValues 1 and 2 are valid write values for software, but are not interpreted by hardware\nother than to possibly enable a previously-disabled floating point unit.",
+        "defined-by": {
+          "op": "anyOf",
+          "xlen": null,
+          "extensions": [],
+          "conditions": [
+            {
+              "op": "leaf",
+              "xlen": null,
+              "extensions": [
+                {
+                  "name": "F",
+                  "version": null
+                }
+              ],
+              "conditions": []
+            },
+            {
+              "op": "leaf",
+              "xlen": null,
+              "extensions": [
+                {
+                  "name": "S",
+                  "version": null
+                }
+              ],
+              "conditions": []
+            }
+          ]
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "if (implemented?(ExtensionName::F) && (!MISA_CSR_IMPLEMENTED || CSR[misa].F == 1'b1)) {\n  # \"If the F extension is implemented, the FS field shall not be read-only zero.\"\n  return CsrFieldType::RWH;\n} else if (MISA_CSR_IMPLEMENTED && (CSR[misa].S == 1'b0) && (CSR[misa].F == 1'b0)) {\n  # \"If neither the F extension nor S-mode is implemented, then FS is read-only zero\"\n  return CsrFieldType::RO;\n} else {\n  # \" If S-mode is implemented but the F extension is not, FS may optionally be read-only zero.\"\n  # there will be no hardware update in this case because we know the F extension isn't implemented\n  return $array_size(MSTATUS_FS_LEGAL_VALUES) == 1 ? CsrFieldType::RO : CsrFieldType::RW;\n}"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "if (MISA_CSR_IMPLEMENTED && (CSR[misa].S == 1'b0) && (CSR[misa].F == 1'b0)) {\n  # must be read-only-0\n  return 0;\n}\nreturn $array_size(MSTATUS_FS_LEGAL_VALUES) == 1 ? MSTATUS_FS_LEGAL_VALUES[0] : UNDEFINED_LEGAL;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "if (MISA_CSR_IMPLEMENTED && (CSR[misa].S == 1'b0) && (CSR[misa].F == 1'b0)) {\n  # must be read-only-0\n  return 0;\n}\nreturn $array_includes?(MSTATUS_FS_LEGAL_VALUES, csr_value.FS) ? csr_value.FS : UNDEFINED_LEGAL_DETERMINISTIC;"
+      },
+      "XS": {
+        "long-name": "custom (X) extension context Status",
+        "alias": null,
+        "location": "16-15",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Summarizes the current state of any custom extension state.\nEither 0 - Off, 1 - Initial, 2 - Clean, 3 - Dirty.\nSince there are no custom extensions in the base spec, this field is read-only 0.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RO",
+          "value": "RO"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MPRV": {
+        "long-name": "Modify PRiVilege",
+        "alias": null,
+        "location": "17",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "When 1, loads and stores behave as if the current virtualization mode:privilege level was\n`mstatus.MPV`:`mstatus.MPP`.\n\n`mstatus.MPRV` is cleared on any exception return (`mret` or `sret` instruction, regardless of the trap handler privilege mode).",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "U",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return (CSR[misa].U == 1'b1) ? CsrFieldType::RWH : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SUM": {
+        "long-name": "permit Supervisor Memory Access",
+        "alias": null,
+        "location": "18",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "When 0, an S-mode read or an M-mode read with mstatus.MPRV=1 and mstatus.MPP=01\nto a 'U' (user) page will cause an ILLEGAL INSTRUCTION exception.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "# only writable if there is some translation supported\nif (has_virt_mem?()) {\n  return CsrFieldType::RW;\n} else {\n  return CsrFieldType::RO;\n}"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "if (has_virt_mem?()) {\n  return UNDEFINED_LEGAL;\n} else {\n  # read-only zero when there is no virtual memory\n  return 0;\n}"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MXR": {
+        "long-name": "Make eXecutable Readable",
+        "alias": null,
+        "location": "19",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "When 1, loads from pages marked readable *or executable* are allowed.\nWhen 0, loads from pages marked executable raise a Page Fault exception.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW",
+          "value": "RW"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "TVM": {
+        "long-name": "Trap Virtual Memory",
+        "alias": null,
+        "location": "20",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "When 1, an `Illegal Instruction` trap occurs when\n\n* writing the `satp` CSR, executing an `sfence.vma`, or executing an `sinval.vma` while in (H)S-mode (but not VS-mode)\n* writing the `hgtap` CSR, executing an `hfence.gvma`, or executing an `hinval.gvma` while in HS-mode\n\nNotably, `mstatus.TVM` does *not* cause\n\n*`hfence.vvma`, `sfence.w.inval`, or `sfence.inval.ir` to trap.\n* Any additional traps in VS-mode (controlled via `hstatus.VTVM` instead).",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "if (CSR[misa].S == 1'b0) {\n  return CsrFieldType::RO;\n} else if (!(implemented?(ExtensionName::Sv32) || implemented?(ExtensionName::Sv39) || implemented?(ExtensionName::Sv48) || implemented?(ExtensionName::Sv57))) {\n  return CsrFieldType::RO;\n} else {\n  return CsrFieldType::RW;\n}"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "if (CSR[misa].S == 1'b0) {\n  return 0;\n} else if (!(implemented?(ExtensionName::Sv32) || implemented?(ExtensionName::Sv39) || implemented?(ExtensionName::Sv48) || implemented?(ExtensionName::Sv57))) {\n  return 0;\n} else {\n  return UNDEFINED_LEGAL;\n}"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "if (CSR[misa].S == 1'b0) {\n  return 0;\n} else if (!(implemented?(ExtensionName::Sv32) || implemented?(ExtensionName::Sv39) || implemented?(ExtensionName::Sv48) || implemented?(ExtensionName::Sv57))) {\n  return 0;\n} else {\n  return csr_value.TVM;\n}"
+      },
+      "TW": {
+        "long-name": "Timeout Wait",
+        "alias": null,
+        "location": "21",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "When 1, the WFI instruction will raise an Illegal Instruction trap after an\nimplementaion-defined wait period when executed in a mode other than M-mode.\n\nWhen 0, the `wfi` instruction is permitted to wait forever in (H)S-mode but must\ntrap after an implementation-defined wait period in U-mode.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW",
+          "value": "RW"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "TSR": {
+        "long-name": "Trap SRET",
+        "alias": null,
+        "location": "22",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "When 1, attempts to execute the `sret` instruction while executing in HS/S-mode\nwill raise an Illegal Instruction exception.\n\n[when,\"ext?(:H)\"]\nDoes not affect the behavior of `sret` in VS_mode (see `hstatus.VTSR`).",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW",
+          "value": "RW"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SPELP": {
+        "long-name": "S-mode Previous Expected Landing Pad state",
+        "alias": null,
+        "location": "23",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Holds the previous Expected Landing Pad (`ELP`) state when entering\n(H)S-mode from a trap, and is restored to `ELP` on `SRET`.\n\nDefined by the Zicfilp extension.\n\nEncoded as:\n\n* 0 - `NO_LP_EXPECTED` - no landing pad instruction expected.\n* 1 - `LP_EXPECTED` - a landing pad instruction is expected.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "Zicfilp",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SD": {
+        "long-name": "State Dirty",
+        "alias": null,
+        "location": null,
+        "rv32-location": "31",
+        "rv64-location": "63",
+        "rv128-location": null,
+        "description": "Read-only bit that summarizes whether either the FS, XS, or VS\nfields signal the presence of some dirty state.",
+        "defined-by": {
+          "op": "anyOf",
+          "xlen": null,
+          "extensions": [],
+          "conditions": [
+            {
+              "op": "leaf",
+              "xlen": null,
+              "extensions": [
+                {
+                  "name": "F",
+                  "version": null
+                }
+              ],
+              "conditions": []
+            },
+            {
+              "op": "leaf",
+              "xlen": null,
+              "extensions": [
+                {
+                  "name": "Zvl32b",
+                  "version": null
+                }
+              ],
+              "conditions": []
+            }
+          ]
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "# this is read-only if FS and VS are both read-only\n# otherwise, it is read-only with hardware update\n\nif (implemented?(ExtensionName::F)) {\n  return CsrFieldType::ROH;\n} else if (implemented?(ExtensionName::V)) {\n  return CsrFieldType::ROH;\n} else {\n  return CsrFieldType::RO;\n}"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "# the reset value is known if both FS and VS are legal\n# make this a function call so that it can be displayed succinctly in docs\n\nif (mstatus_sd_has_known_reset()) {\n  return mstatus_sd_reset_value();\n} else {\n  return UNDEFINED_LEGAL;\n}"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "UXL": {
+        "long-name": "U-mode XLEN",
+        "alias": null,
+        "location": "33-32",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "U-mode XLEN.\n\nSets the effective XLEN for U-mode (1 = 32-bit, 2 = 64-bit, 3 = 128-bit [reserved]).\n\n[when,\"UXLEN == 32\"]\nSince the CPU only supports UXLEN==32, this is hardwired to 1.\n\n[when,\"UXLEN == 64\"]\nSince the CPU only supports UXLEN==64, this is hardwired to 2.\n\n\n[when,\"UXLEN == 3264\"]\n--\nIt is not valid to have SXLEN less than UXLEN.\n\nIt is UNDEFINED_LEGAL what will happen if a software sets `mstatus.SXL` to be greater than `mstatus.UXL`.\n\nIt is UNDEFINED_LEGAL to set the MSB of UXL.\n--",
+        "defined-by": {
+          "op": "allOf",
+          "xlen": null,
+          "extensions": [],
+          "conditions": [
+            {
+              "op": "leaf",
+              "xlen": 64,
+              "extensions": [],
+              "conditions": []
+            },
+            {
+              "op": "leaf",
+              "xlen": null,
+              "extensions": [
+                {
+                  "name": "U",
+                  "version": null
+                }
+              ],
+              "conditions": []
+            }
+          ]
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return ($array_size(UXLEN) > 1) ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "if ($array_size(UXLEN) == 1 && UXLEN[0] == 32) {\n  return 1;\n} else if ($array_size(UXLEN) == 1 && UXLEN[0] == 64) {\n  return 2;\n} else {\n  return 2;\n}"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "if (csr_value.SXL < csr_value.UXL) {\n  return CSR[mstatus].UXL;\n} else if (csr_value.UXL < 1 || csr_value.UXL > 2) {\n  # UXL != [1, 2] is not defined (3 reserved for RV128, but that isn't ratified)\n  return CSR[mstatus].UXL;\n} else {\n  return csr_value.UXL;\n}"
+      },
+      "SXL": {
+        "long-name": "S-mode XLEN",
+        "alias": null,
+        "location": "35-34",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Sets the effective XLEN for S-mode (0 = 32-bit, 1 = 64-bit, 2 = 128-bit [reserved]).\n\n[when,\"SXLEN==32\"]\nSince the CPU only supports SXLEN==32, this is hardwired to 1.\n\n[when,\"SXLEN==64\"]\nSince the CPU only supports SXLEN==64, this is hardwired to 2.\n\n[when,\"SXLEN=3264\"]\n--\nIt is not valid to have SXLEN less than UXLEN.\n\nIt is UNDEFINED_LEGAL what will happen if a software sets `mstatus.SXL` to be greater than `mstatus.UXL`.\n\nIt is UNDEFINED_LEGAL to set the MSB of SXL.\n--",
+        "defined-by": {
+          "op": "allOf",
+          "xlen": null,
+          "extensions": [],
+          "conditions": [
+            {
+              "op": "leaf",
+              "xlen": 64,
+              "extensions": [],
+              "conditions": []
+            },
+            {
+              "op": "leaf",
+              "xlen": null,
+              "extensions": [
+                {
+                  "name": "S",
+                  "version": null
+                }
+              ],
+              "conditions": []
+            }
+          ]
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return (implemented?(ExtensionName::S) && $array_size(SXLEN) > 1) ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "if ($array_size(SXLEN) == 1 && $array_includes?(SXLEN, 32)) {\n  return 1;\n} else if ($array_size(SXLEN) == 1 && $array_includes?(SXLEN, 64)) {\n  return 2;\n} else {\n  return 2;\n}"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "if (csr_value.SXL < csr_value.UXL) {\n  return CSR[mstatus].SXL;\n} else if (csr_value.SXL < 1 || csr_value.SXL > 2) {\n  # SXL != [1, 2] is not defined (3 reserved for RV128, but that isn't ratified)\n  return CSR[mstatus].SXL;\n} else {\n  return csr_value.SXL;\n}"
+      },
+      "SBE": {
+        "long-name": "S-mode Big Endian",
+        "alias": null,
+        "location": "36",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Controls the endianness of S-mode (0 = little, 1 = big).\nInstructions are always little endian, regardless of the data setting.\n\n[when,\"S_MODE_ENDIANNESS == little\"]\nSince the CPU does not support big endian, this is hardwired to 0.\n\n[when,\"S_MODE_ENDIANNESS == big\"]\nSince the CPU does not support little endian, this is hardwired to 1.",
+        "defined-by": {
+          "op": "allOf",
+          "xlen": null,
+          "extensions": [],
+          "conditions": [
+            {
+              "op": "leaf",
+              "xlen": 64,
+              "extensions": [],
+              "conditions": []
+            },
+            {
+              "op": "leaf",
+              "xlen": null,
+              "extensions": [
+                {
+                  "name": "S",
+                  "version": null
+                }
+              ],
+              "conditions": []
+            }
+          ]
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return (S_MODE_ENDIANNESS == \"dynamic\") ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "if (S_MODE_ENDIANNESS == \"little\") {\n  return 0;\n} else if (S_MODE_ENDIANNESS == \"big\") {\n  return 1;\n} else {\n  return 0; # little endian\n}"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MBE": {
+        "long-name": "M-mode Big Endian",
+        "alias": null,
+        "location": "37",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Controls the endianness of data M-mode (0 = little, 1 = big).\nInstructions are always little endian, regardless of the data setting.\n\n[when,\"M_MODE_ENDIANNESS == little\"]\nSince the CPU does not support big endian, this is hardwired to 0.\n\n[when,\"M_MODE_ENDIANNESS == big\"]\nSince the CPU does not support little endian, this is hardwired to 1.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": 64,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return (M_MODE_ENDIANNESS == \"dynamic\") ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return (M_MODE_ENDIANNESS == \"big\") ? 1 : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "GVA": {
+        "long-name": "Guest Virtual Address",
+        "alias": null,
+        "location": "38",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "When a trap is taken and a guest virtual address is written into mtval, GVA is set.\nGVA is written by the implementation whenever a trap is taken into\nHS mode. For any trap (breakpoint, address misaligned, access fault,\npage fault, or guest-page fault) that writes a guest virtual address to\n`stval`, GVA is set to 1. For any other trap into HS-mode,\nGVA is set to 0.",
+        "defined-by": {
+          "op": "allOf",
+          "xlen": null,
+          "extensions": [],
+          "conditions": [
+            {
+              "op": "leaf",
+              "xlen": 64,
+              "extensions": [],
+              "conditions": []
+            },
+            {
+              "op": "leaf",
+              "xlen": null,
+              "extensions": [
+                {
+                  "name": "H",
+                  "version": null
+                }
+              ],
+              "conditions": []
+            }
+          ]
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MPV": {
+        "long-name": "Machine Previous Virtualization mode",
+        "alias": null,
+        "location": "39",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Written with the prior virtualization mode when entering M-mode from an exception/interrupt.\nWhen returning via an MRET instruction, the virtualization mode becomes the value of MPV unless MPP=3, in which case the virtualization mode is always 0.\nCan also be written by software.",
+        "defined-by": {
+          "op": "allOf",
+          "xlen": null,
+          "extensions": [],
+          "conditions": [
+            {
+              "op": "leaf",
+              "xlen": 64,
+              "extensions": [],
+              "conditions": []
+            },
+            {
+              "op": "leaf",
+              "xlen": null,
+              "extensions": [
+                {
+                  "name": "H",
+                  "version": null
+                }
+              ],
+              "conditions": []
+            }
+          ]
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MPELP": {
+        "long-name": "M-mode Previous Expected Landing Pad state",
+        "alias": null,
+        "location": "41",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Holds the previous Expected Landing Pad (`ELP`) state when entering\nM-mode from a trap, and is restored to `ELP` on `MRET`.\n\nDefined by the Zicfilp extension.\n\nEncoded as:\n\n* 0 - `NO_LP_EXPECTED` - no landing pad instruction expected.\n* 1 - `LP_EXPECTED` - a landing pad instruction is expected.",
+        "defined-by": {
+          "op": "allOf",
+          "xlen": null,
+          "extensions": [],
+          "conditions": [
+            {
+              "op": "leaf",
+              "xlen": 64,
+              "extensions": [],
+              "conditions": []
+            },
+            {
+              "op": "leaf",
+              "xlen": null,
+              "extensions": [
+                {
+                  "name": "Zicfilp",
+                  "version": null
+                }
+              ],
+              "conditions": []
+            }
+          ]
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MDT": {
+        "long-name": "Machine Disable Trap",
+        "alias": null,
+        "location": "42",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Written to 1 when entering M-mode from an exception/interrupt.\nWhen returning via an MRET instruction, the bit is written to 0.\nOn reset in set to 1, and software should write it to 0 when boot sequence is done.\nWhen mstatus.MDT=1, direct write by CSR instruction cannot set mstatus.MIE to 1, if not written together.",
+        "defined-by": {
+          "op": "allOf",
+          "xlen": null,
+          "extensions": [],
+          "conditions": [
+            {
+              "op": "leaf",
+              "xlen": 64,
+              "extensions": [],
+              "conditions": []
+            },
+            {
+              "op": "leaf",
+              "xlen": null,
+              "extensions": [
+                {
+                  "name": "Smdbltrp",
+                  "version": null
+                }
+              ],
+              "conditions": []
+            }
+          ]
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 1
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      }
+    }
+  }
+}

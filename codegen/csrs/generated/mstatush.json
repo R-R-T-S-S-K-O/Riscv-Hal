@@ -1,0 +1,224 @@
+{
+  "info": {
+    "file-name": "mstatush.json",
+    "csr-name": "mstatush",
+    "generated-date": "11/29/2026",
+    "generated-time": "15:13:52"
+  },
+  "csr": {
+    "name": "mstatush",
+    "full-name": "Machine Status High",
+    "alias": null,
+    "address": "0x310",
+    "indirect-address": null,
+    "indirect-slot": null,
+    "virtual-address": null,
+    "writable": true,
+    "priv-mode": "M",
+    "length": "32",
+    "description": "The mstatus register tracks and controls the hart's current operating state.",
+    "defined-by": {
+      "op": "allOf",
+      "xlen": null,
+      "extensions": [],
+      "conditions": [
+        {
+          "op": "leaf",
+          "xlen": 32,
+          "extensions": [],
+          "conditions": []
+        },
+        {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "Sm",
+              "version": ">= 1.12"
+            }
+          ],
+          "conditions": []
+        }
+      ]
+    },
+    "sw-read": null,
+    "sw-write": null,
+    "fields": {
+      "SBE": {
+        "long-name": null,
+        "alias": "mstatus.SBE",
+        "location": "4",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "see `mstatus.SBE`",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return (S_MODE_ENDIANNESS == \"dynamic\") ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "if (S_MODE_ENDIANNESS == \"little\") {\n  return 0;\n} else if (S_MODE_ENDIANNESS == \"big\") {\n  return 1;\n} else {\n  return UNDEFINED_LEGAL;\n}"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MBE": {
+        "long-name": null,
+        "alias": "mstatus.MBE",
+        "location": "5",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "see `mstatus.MBE`",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return (M_MODE_ENDIANNESS == \"dynamic\") ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return (M_MODE_ENDIANNESS == \"big\") ? 1 : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "GVA": {
+        "long-name": null,
+        "alias": "mstatus.GVA",
+        "location": "6",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "see `mstatus.GVA`",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "H",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MPV": {
+        "long-name": null,
+        "alias": "mstatus.MPV",
+        "location": "7",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "see `mstatus.MPV`",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "H",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MPELP": {
+        "long-name": null,
+        "alias": "mstatus.MPELP",
+        "location": "9",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "see `mstatus.MPELP`",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "Zicfilp",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MDT": {
+        "long-name": null,
+        "alias": "mstatus.MDT",
+        "location": "10",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "see `mstatus.MDT`",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "Smdbltrp",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 1
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      }
+    }
+  }
+}

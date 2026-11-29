@@ -5,35 +5,44 @@ project(riscvlib
     LANGUAGES C ASM
 )
 
-find_package(Perl REQUIRED)
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
 set(TARGET_PROC "generic" CACHE STRING "Processore target")
-set(TARGET_XLEN "32"      CACHE STRING "XLEN (32 o 64)")
-set_property(CACHE TARGET_XLEN PROPERTY STRINGS "32" "64")
+set(TARGET_XLEN "32"      CACHE STRING "XLEN (32, 64 o 128)")
+set_property(CACHE TARGET_XLEN PROPERTY STRINGS "32" "64" "128")
 
-set(CSR_PERL_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/codegen/csrs/csrs.pl")
+string(TOLOWER "${TARGET_PROC}" TARGET_PROC_LOWER)
+string(REGEX REPLACE "[^a-z0-9_]" "_" TARGET_PROC_SAFE "${TARGET_PROC_LOWER}")
+
+set(CSR_GEN_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/codegen/csrs/csrs_gen_header.py")
 set(CSR_JSON_FILE   "${CMAKE_CURRENT_SOURCE_DIR}/codegen/csrs/csrs.json")
-set(CSR_GEN_DIR     "${CMAKE_CURRENT_BINARY_DIR}/gen")
-set(CSR_OUT_HEADER  "${CSR_GEN_DIR}/csr_config.h")
+set(CSR_GEN_DIR     "${CMAKE_CURRENT_BINARY_DIR}/gen/${TARGET_PROC_SAFE}_rv${TARGET_XLEN}")
+set(CSR_OUT_H_FILE  "${CSR_GEN_DIR}/csr_${TARGET_PROC_SAFE}_rv${TARGET_XLEN}.h")
+
+if(NOT EXISTS "${CSR_JSON_FILE}")
+    message(FATAL_ERROR "File JSON CSR non trovato: ${CSR_JSON_FILE}")
+endif()
 
 add_custom_command(
-    OUTPUT "${CSR_OUT_HEADER}"
-    COMMAND "${PERL_EXECUTABLE}" "${CSR_PERL_SCRIPT}"
+    OUTPUT "${CSR_OUT_H_FILE}"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${CSR_GEN_DIR}"
+    COMMAND "${Python3_EXECUTABLE}" "${CSR_GEN_SCRIPT}"
             --core "${TARGET_PROC}"
             --xlen "${TARGET_XLEN}"
-            --out  "${CSR_OUT_HEADER}"
+            --json "${CSR_JSON_FILE}"
+            --out  "${CSR_OUT_H_FILE}"
     DEPENDS
-        "${CSR_PERL_SCRIPT}"
+        "${CSR_GEN_SCRIPT}"
         "${CSR_JSON_FILE}"
-    COMMENT "Generazione CSR per ${TARGET_PROC} (XLEN=${TARGET_XLEN})"
+    COMMENT "Generazione header CSR: ${CSR_OUT_H_FILE} (core=${TARGET_PROC}, XLEN=${TARGET_XLEN})"
     VERBATIM
 )
 
-add_custom_target(generate_csrs DEPENDS "${CSR_OUT_HEADER}")
+add_custom_target(generate_csrs DEPENDS "${CSR_OUT_H_FILE}")
 
 # ------------- Library (STATIC) -------------
 add_library(riscvlib STATIC
@@ -46,6 +55,7 @@ add_dependencies(riscvlib generate_csrs)
 target_include_directories(riscvlib
     PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/include"
+        "${CSR_GEN_DIR}"
 )
 
 target_sources(riscvlib
@@ -53,7 +63,7 @@ target_sources(riscvlib
         FILE_SET generated_headers
         TYPE HEADERS
         BASE_DIRS "${CSR_GEN_DIR}"
-        FILES "${CSR_OUT_HEADER}"
+        FILES "${CSR_OUT_H_FILE}"
 )
 # --------------------------------------------
 

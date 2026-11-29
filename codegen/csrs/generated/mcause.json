@@ -1,0 +1,86 @@
+{
+  "info": {
+    "file-name": "mcause.json",
+    "csr-name": "mcause",
+    "generated-date": "11/29/2026",
+    "generated-time": "15:13:52"
+  },
+  "csr": {
+    "name": "mcause",
+    "full-name": "Machine Cause",
+    "alias": null,
+    "address": "0x342",
+    "indirect-address": null,
+    "indirect-slot": null,
+    "virtual-address": null,
+    "writable": true,
+    "priv-mode": "M",
+    "length": "MXLEN",
+    "description": "Reports the cause of the latest exception.",
+    "defined-by": {
+      "op": "leaf",
+      "xlen": null,
+      "extensions": [
+        {
+          "name": "Sm",
+          "version": null
+        }
+      ],
+      "conditions": []
+    },
+    "sw-read": null,
+    "sw-write": null,
+    "fields": {
+      "CODE": {
+        "long-name": null,
+        "alias": null,
+        "location": null,
+        "rv32-location": "30-0",
+        "rv64-location": "62-0",
+        "rv128-location": null,
+        "description": "Written by hardware when a trap is taken into M-mode.\n\nHolds the interrupt or exception code for the last taken trap.\n\n`mcause.CODE` is writable.\n\n[when,\"TRAP_ON_ILLEGAL_WLRL == true\"]\nIf `mcause` is written with an undefined cause (combination of `mcause.INT` and `mcause.CODE`), an `Illegal Instruction` exception occurs.\n\n[when,\"TRAP_ON_ILLEGAL_WLRL == false\"]\nIf `mcause` is written with an undefined cause (combination of `mcause.INT` and `mcause.CODE`), neither `mcause.INT` nor `mcause.CODE` are modified.\n\nValid interrupt codes are:\n[separator=\"!\"]\n!===\n<%- implemented_interrupt_codes.sort_by{ |code| code.num }.each do |code| -%>\n! <%= code.num %> ! <%= code.name %>\n<%- end -%>\n!===\n\nValid exception codes are:\n[separator=\"!\"]\n!===\n<%- implemented_exception_codes.sort_by{ |code| code.num }.each do |code| -%>\n! <%= code.num %> ! <%= code.name %>\n<%- end -%>\n!===",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-RH",
+          "value": "RW-RH"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "# the write only holds if the INT/CODE combination is valid\nif (csr_value.INT == 1) {\n  if (valid_interrupt_code?(csr_value.CODE)) {\n    return csr_value.CODE;\n  }\n  return ILLEGAL_WLRL;\n} else {\n  if (valid_exception_code?(csr_value.CODE)) {\n    return csr_value.CODE;\n  }\n  return ILLEGAL_WLRL;\n}"
+      },
+      "INT": {
+        "long-name": null,
+        "alias": null,
+        "location": null,
+        "rv32-location": "31",
+        "rv64-location": "63",
+        "rv128-location": null,
+        "description": "Written by hardware when a trap is taken into M-mode.\n\nWhen set, the last exception was caused by an asynchronous Interrupt.\n\n`mcause.INT` is writable.\n\n[when,\"TRAP_ON_ILLEGAL_WLRL == true\"]\nIf `mcause` is written with an undefined cause (combination of `mcause.INT` and `mcause.CODE`), an `Illegal Instruction` exception occurs.\n\n[when,\"TRAP_ON_ILLEGAL_WLRL == false\"]\nIf `mcause` is written with an undefined cause (combination of `mcause.INT` and `mcause.CODE`), neither `mcause.INT` nor `mcause.CODE` are modified.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-RH",
+          "value": "RW-RH"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "# the write only holds if the INT/CODE combination is valid\nif (csr_value.INT == 1) {\n  if (valid_interrupt_code?(csr_value.CODE)) {\n    return 1;\n  }\n  return ILLEGAL_WLRL;\n} else {\n  if (valid_exception_code?(csr_value.CODE)) {\n    return 1;\n  }\n  return ILLEGAL_WLRL;\n}"
+      }
+    }
+  }
+}

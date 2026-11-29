@@ -1,0 +1,68 @@
+{
+  "info": {
+    "name"       : "csr_template.json",
+    "author"     : "Alessio Maroni",
+    "version"    : "v0.1.0",
+    "last-edit"  : "Date: 11/29/2026, Time: 14.57",
+    "first-edit" : "Date: 11/29/2026, Time: 11:51",
+    "description": "General schema template for representing all CSRs in the code generator"
+  },
+  "template": {
+    "name"             : "str",
+    "full-name"        : "str",
+    "alias"            : "str | null",
+    "address"          : "str | null",
+    "indirect-address" : "str | null",
+    "indirect-slot"    : "int | null",
+    "virtual-address"  : "str | null",
+    "writable"         : "bool",
+    "priv-mode"        : "M | S | VS | U | D",
+    "length"           : "MXLEN | SXLEN | VSXLEN | UXLEN | DXLEN | 32 | 64 | 128",
+    "description"      : "str",
+    "defined-by"       : {
+      "op"         : "allOf | anyOf | oneOf | not | leaf | none",
+      "xlen"       : "int | null",
+      "extensions" : [
+        {
+          "name"    : "str",
+          "version" : "str | null"
+        }
+      ],
+      "conditions" : ["<recursive defined-by node>"]
+    },
+    "sw-read"          : "code | null",
+    "sw-write"         : "code | null",
+    "fields"           : {
+      "<field_name>": {
+        "long-name"      : "str | null",
+        "alias"          : "str | null",
+        "location"       : "str | null",
+        "rv32-location"  : "str | null",
+        "rv64-location"  : "str | null",
+        "rv128-location" : "str | null",
+        "description"    : "str | null",
+        "defined-by"     : {
+          "op"         : "allOf | anyOf | oneOf | not | leaf | none",
+          "xlen"       : "int | null",
+          "extensions" : [
+            {
+              "name"    : "str",
+              "version" : "str | null"
+            }
+          ],
+          "conditions" : ["<recursive defined-by node>"]
+        },
+        "type": {
+          "kind"  : "RW | RW-R | RW-H | RW-RH | RO | RO-H | WLRL | WARL | WPRI | DYNAMIC",
+          "value" : "str | code"
+        },
+        "reset-value": {
+          "kind"  : "int | bit-literal | symbolic | dynamic | none",
+          "value" : "int | str | code | null"
+        },
+        "sw-read"             : "code | null",
+        "sw-write(csr-value)" : "code | null"
+      }
+    }
+  }
+}

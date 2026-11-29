@@ -1,0 +1,86 @@
+{
+  "info": {
+    "file-name": "mtvec.json",
+    "csr-name": "mtvec",
+    "generated-date": "11/29/2026",
+    "generated-time": "15:13:52"
+  },
+  "csr": {
+    "name": "mtvec",
+    "full-name": "Machine Trap Vector Control",
+    "alias": null,
+    "address": "0x305",
+    "indirect-address": null,
+    "indirect-slot": null,
+    "virtual-address": null,
+    "writable": true,
+    "priv-mode": "M",
+    "length": "MXLEN",
+    "description": "Controls where traps jump.",
+    "defined-by": {
+      "op": "leaf",
+      "xlen": null,
+      "extensions": [
+        {
+          "name": "Sm",
+          "version": null
+        }
+      ],
+      "conditions": []
+    },
+    "sw-read": null,
+    "sw-write": null,
+    "fields": {
+      "MODE": {
+        "long-name": null,
+        "alias": null,
+        "location": "1-0",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Vectoring mode for asynchronous interrupts.\n\n0 - Direct, 1 - Vectored\n\nWhen Direct, all synchronous exceptions and asynchronous interrupts jump to (`mtvec.BASE` << 2).\n\nWhen Vectored, asynchronous interrupts jump to (`mtvec.BASE` << 2 + `mcause.CODE`*4) while synchronous exceptions continue to jump to (`mtvec.BASE` << 2).",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "if (MTVEC_ACCESS == \"ro\") {\n  return CsrFieldType::RO;\n}\n\nreturn ($array_size(MTVEC_MODES) == 1) ? CsrFieldType::RO : CsrFieldType::RWR;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return ($array_size(MTVEC_MODES) == 1) ? MTVEC_MODES[0] : UNDEFINED_LEGAL;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "# The write is illegal as a whole if BASE does not meet the alignment of\n# the new MODE, so MODE is only updated when BASE is also legal.\nBits<64> alignment = 4;\nif (MTVEC_ACCESS == \"rw\") {\n  # The alignment parameters are only defined when mtvec is writable\n  if ($array_includes?(MTVEC_MODES, 0)) {\n    if (csr_value.MODE == 0) {\n      alignment = MTVEC_BASE_ALIGNMENT_DIRECT;\n    }\n  }\n  if ($array_includes?(MTVEC_MODES, 1)) {\n    if (csr_value.MODE == 1) {\n      alignment = MTVEC_BASE_ALIGNMENT_VECTORED;\n    }\n  }\n}\nif ($array_includes?(MTVEC_MODES, csr_value.MODE) && (({csr_value.BASE, 2'b00} & (alignment - 1)) == 0)) {\n  return csr_value.MODE;\n}\nif (MTVEC_ILLEGAL_WRITE_BEHAVIOR == \"retain\") {\n  return CSR[mtvec].MODE;\n} else if (MTVEC_ILLEGAL_WRITE_BEHAVIOR == \"custom\") {\n  return UNDEFINED_LEGAL_DETERMINISTIC;\n}\nunreachable();"
+      },
+      "BASE": {
+        "long-name": null,
+        "alias": null,
+        "location": null,
+        "rv32-location": "31-2",
+        "rv64-location": "63-2",
+        "rv128-location": null,
+        "description": "Bits [MXLEN-1:2] of the exception vector physical address for any trap taken in M-mode.\n\nThe implementation physical memory map may resitrict which values are legal in this field.\n\nThe address must be aligned to `MTVEC_BASE_ALIGNMENT_DIRECT` bytes when `mtvec.MODE` is Direct,\nand to `MTVEC_BASE_ALIGNMENT_VECTORED` bytes when `mtvec.MODE` is Vectored.\nA write that does not meet the alignment for the new mode is illegal, and follows `MTVEC_ILLEGAL_WRITE_BEHAVIOR`.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MTVEC_ACCESS == \"ro\" ? CsrFieldType::RO : CsrFieldType::RWR;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "# BASE always holds a 4-byte aligned address. The alignment parameter of\n# the new MODE can require more.\nBits<64> alignment = 4;\nif (MTVEC_ACCESS == \"rw\") {\n  # The alignment parameters are only defined when mtvec is writable\n  if ($array_includes?(MTVEC_MODES, 0)) {\n    if (csr_value.MODE == 0) {\n      alignment = MTVEC_BASE_ALIGNMENT_DIRECT;\n    }\n  }\n  if ($array_includes?(MTVEC_MODES, 1)) {\n    if (csr_value.MODE == 1) {\n      alignment = MTVEC_BASE_ALIGNMENT_VECTORED;\n    }\n  }\n}\nif ($array_includes?(MTVEC_MODES, csr_value.MODE) && (({csr_value.BASE, 2'b00} & (alignment - 1)) == 0)) {\n  return csr_value.BASE;\n}\nif (MTVEC_ILLEGAL_WRITE_BEHAVIOR == \"retain\") {\n  return CSR[mtvec].BASE;\n} else if (MTVEC_ILLEGAL_WRITE_BEHAVIOR == \"custom\") {\n  return UNDEFINED_LEGAL_DETERMINISTIC;\n}\nunreachable();"
+      }
+    }
+  }
+}
