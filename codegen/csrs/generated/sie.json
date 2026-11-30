@@ -1,0 +1,141 @@
+{
+  "info": {
+    "file-name": "sie.json",
+    "csr-name": "sie",
+    "generated-date": "11/30/2026",
+    "generated-time": "20:26:48"
+  },
+  "csr": {
+    "name": "sie",
+    "full-name": "Supervisor interrupt-enable register",
+    "alias": null,
+    "address": "0x104",
+    "indirect-address": null,
+    "indirect-slot": null,
+    "virtual-address": null,
+    "writable": true,
+    "priv-mode": "S",
+    "length": "SXLEN",
+    "description": "Supervisor interrupt-enable register.",
+    "defined-by": {
+      "op": "leaf",
+      "xlen": null,
+      "extensions": [
+        {
+          "name": "S",
+          "version": null
+        }
+      ],
+      "conditions": []
+    },
+    "sw-read": "return $bits(CSR[mie]) & $bits(CSR[mideleg]);",
+    "sw-write": null,
+    "fields": {
+      "SSIE": {
+        "long-name": null,
+        "alias": "mie.SSIE",
+        "location": "1",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Supervisor Software Interrupt Enable",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-R",
+          "value": "RW-R"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "if (CSR[mideleg].SSI == 1'b1) {\n  CSR[mie].SSIE = csr_value.SSIE;\n  return csr_value.SSIE;\n}\nreturn 1'b0;"
+      },
+      "STIE": {
+        "long-name": null,
+        "alias": "mie.STIE",
+        "location": "5",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Supervisor Timer Interrupt Enable",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-R",
+          "value": "RW-R"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "if (CSR[mideleg].STI == 1'b1) {\n  CSR[mie].STIE = csr_value.STIE;\n  return csr_value.STIE;\n}\nreturn 1'b0;"
+      },
+      "SEIE": {
+        "long-name": null,
+        "alias": "mie.SEIE",
+        "location": "9",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Supervisor External Interrupt Enable",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-R",
+          "value": "RW-R"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "if (CSR[mideleg].SEI == 1'b1) {\n  CSR[mie].SEIE = csr_value.SEIE;\n  return csr_value.SEIE;\n}\nreturn 1'b0;"
+      },
+      "LCOFIE": {
+        "long-name": null,
+        "alias": "mie.LCOFIE",
+        "location": "13",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Local Counter Overflow Interrupt Enable",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "Sscofpmf",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-R",
+          "value": "RW-R"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "if (CSR[mideleg].LCOFI == 1'b1) {\n  CSR[mie].LCOFIE = csr_value.LCOFIE;\n  return csr_value.LCOFIE;\n}\nreturn 1'b0;"
+      }
+    }
+  }
+}

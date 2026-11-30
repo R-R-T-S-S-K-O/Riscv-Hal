@@ -1,0 +1,61 @@
+{
+  "info": {
+    "file-name": "mscratch.json",
+    "csr-name": "mscratch",
+    "generated-date": "11/30/2026",
+    "generated-time": "20:26:47"
+  },
+  "csr": {
+    "name": "mscratch",
+    "full-name": "Machine Scratch Register",
+    "alias": null,
+    "address": "0x340",
+    "indirect-address": null,
+    "indirect-slot": null,
+    "virtual-address": null,
+    "writable": true,
+    "priv-mode": "M",
+    "length": "MXLEN",
+    "description": "Scratch register for software use. Bits are not interpreted by hardware.",
+    "defined-by": {
+      "op": "leaf",
+      "xlen": null,
+      "extensions": [
+        {
+          "name": "Sm",
+          "version": null
+        }
+      ],
+      "conditions": []
+    },
+    "sw-read": null,
+    "sw-write": null,
+    "fields": {
+      "SCRATCH": {
+        "long-name": null,
+        "alias": null,
+        "location": null,
+        "rv32-location": "31-0",
+        "rv64-location": "63-0",
+        "rv128-location": null,
+        "description": "Scratch value",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW",
+          "value": "RW"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      }
+    }
+  }
+}

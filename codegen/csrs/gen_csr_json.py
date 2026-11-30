@@ -45,7 +45,7 @@ class TemplateInfo(TypedDict):
 
 
 # Primitive scalar type tokens supported in the JSON template DSL.
-PRIMITIVE_TYPES: set[str] = {"str", "code", "int", "bool"}
+PRIMITIVE_TYPES: set[str] = {"str", "str[]", "code", "int", "bool"}
 
 # Ensures CSR and bitfield names can be emitted directly as valid C/Rust symbols.
 VALID_IDENTIFIER_RE: re.Pattern[str] = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
@@ -58,6 +58,9 @@ BIT_RANGE_RE: re.Pattern[str] = re.compile(r"^(\d+)(?:-(\d+))?$")
 
 # Matches Verilog-style sized literals used in UDB (e.g., `2'b11`, `32'h0000_0000`).
 BIT_LITERAL_RE: re.Pattern[str] = re.compile(r"^(\d+)'([bhd])([0-9a-fA-F_]+)$")
+
+# Matches embedded Ruby (ERB) template directives in UDB AsciiDoc prose.
+ERB_TAG_RE: re.Pattern[str] = re.compile(r"<%[-=]?\s*.*?\s*-?%>", re.DOTALL)
 
 # Bitfield access kinds that allow software mutation of register state.
 WRITABLE_FIELD_KINDS: set[str] = {"RW", "RW-R", "RW-H", "RW-RH", "WLRL", "WARL"}
@@ -93,6 +96,19 @@ def normalize_text_block(text: str) -> str:
   normalized = text.replace("\r\n", "\n").replace("\r", "\n")
   lines = [line.rstrip() for line in normalized.split("\n")]
   return "\n".join(lines).strip()
+
+
+def clean_asciidoc_prose(text: str) -> str:
+  """Removes raw ERB template directives and normalizes whitespace.
+
+  Args:
+    text: Raw AsciiDoc prose extracted from YAML.
+
+  Returns:
+    Normalized prose with ERB template directives stripped.
+  """
+  without_erb = ERB_TAG_RE.sub("", text)
+  return normalize_text_block(without_erb)
 
 
 def verify_file(file_path: Path) -> bool:
@@ -682,7 +698,7 @@ def extract_yaml_value(
 
   if template_key == "full-name":
     raw = yaml_obj.get("long_name", yaml_obj.get("full-name"))
-    return str(raw).strip() if raw is not None else None
+    return clean_asciidoc_prose(str(raw)) if raw is not None else None
 
   if template_key in ("address", "indirect-address", "virtual-address"):
     raw = yaml_obj.get(snake_key, yaml_obj.get(template_key))
@@ -758,6 +774,8 @@ def extract_yaml_value(
   if raw is None:
     return None
   if isinstance(raw, str):
+    if template_key == "description":
+      return clean_asciidoc_prose(raw)
     return normalize_text_block(raw)
   return raw
 
@@ -909,6 +927,8 @@ def validate_against_schema(
     for opt in non_null_opts:
       if opt in PRIMITIVE_TYPES:
         if opt in ("str", "code") and isinstance(value, str):
+          return
+        if opt == "str[]" and isinstance(value, list) and all(isinstance(item, str) for item in value):
           return
         # Note: in Python `isinstance(True, int)` is True; explicitly exclude `bool`.
         if opt == "int" and isinstance(value, int) and not isinstance(value, bool):

@@ -1,0 +1,373 @@
+{
+  "info": {
+    "file-name": "mip.json",
+    "csr-name": "mip",
+    "generated-date": "11/30/2026",
+    "generated-time": "20:26:47"
+  },
+  "csr": {
+    "name": "mip",
+    "full-name": "Machine Interrupt Pending",
+    "alias": null,
+    "address": "0x344",
+    "indirect-address": null,
+    "indirect-slot": null,
+    "virtual-address": null,
+    "writable": true,
+    "priv-mode": "M",
+    "length": "MXLEN",
+    "description": "The `mie` and `mip` CSRs are MXLEN-bit read/write registers used when\nthe CLINT or PLIC interrupt controllers are present.\nNote that the CLINT refers to an interrupt controller\nused by some RISC-V implementations but isn't a ratified\nRISC-V International standard.\n\nThe `mip` CSR contains information on pending interrupts, while `mie` is the corresponding\nCSR containing interrupt enable bits.\nInterrupt cause number _i_ (as reported in the `mcause` CSR)\ncorresponds to bit _i_ in both `mip` and `mie`.\nBits 15:0 are allocated to standard interrupt causes only, while\nbits 16 and above are designated for platform use.\n\nNOTE: Interrupts designated for platform use may be designated for custom use\nat the platform's discretion.\n\nAn interrupt _i_ will trap to M-mode (causing the privilege mode to\nchange to M-mode) if all of the following are true:\n\n  * either the current privilege mode is M and the MIE bit in the `mstatus` register is\n  set, or the current privilege mode has less privilege than M-mode;\n  * bit _i_ is set in both `mip` and `mie`\n  * if register `mideleg` exists, bit _i_ is not set in `mideleg`.\n\nThese conditions for an interrupt trap to occur must be evaluated in a\nbounded amount of time from when an interrupt becomes, or ceases to be,\npending in `mip`, and must also be evaluated immediately following the\nexecution of an __x__RET instruction or an explicit write to a CSR on\nwhich these interrupt trap conditions expressly depend (including `mip`,\n`mie`, `mstatus`, and `mideleg`).\n\nInterrupts to M-mode take priority over any interrupts to lower\nprivilege modes.\n\nEach individual bit in register `mip` may be writable or may be\nread-only. When bit _i_ in `mip` is writable, a pending interrupt _i_\ncan be cleared by writing 0 to this bit. If interrupt _i_ can become\npending but bit _i_ in `mip` is read-only, the implementation must\nprovide some other mechanism for clearing the pending interrupt.\n\nA bit in `mie` must be writable if the corresponding interrupt can ever\nbecome pending. Bits of `mie` that are not writable must be read-only\nzero.\n\n[NOTE]\n====\nThe machine-level interrupt registers handle a few root interrupt\nsources which are assigned a fixed service priority for simplicity,\nwhile separate external interrupt controllers can implement a more\ncomplex prioritization scheme over a much larger set of interrupts that\nare then muxed into the machine-level interrupt sources.\n\n'''\n\nThe non-maskable interrupt is not made visible via the `mip` register as\nits presence is implicitly known when executing the NMI trap handler.\n====\n\nIf supervisor mode is implemented, bits `mip`.SEIP and `mie`.SEIE are\nthe interrupt-pending and interrupt-enable bits for supervisor-level\nexternal interrupts. SEIP is writable in `mip`, and may be written by\nM-mode software to indicate to S-mode that an external interrupt is\npending. Additionally, the platform-level interrupt controller may\ngenerate supervisor-level external interrupts. Supervisor-level external\ninterrupts are made pending based on the logical-OR of the\nsoftware-writable SEIP bit and the signal from the external interrupt\ncontroller. When `mip` is read with a CSR instruction, the value of the\nSEIP bit returned in the `rd` destination register is the logical-OR of\nthe software-writable bit and the interrupt signal from the interrupt\ncontroller, but the signal from the interrupt controller is not used to\ncalculate the value written to SEIP. Only the software-writable SEIP bit\nparticipates in the read-modify-write sequence of a CSRRS or CSRRC\ninstruction.\n\n[NOTE]\n====\nFor example, if we name the software-writable SEIP bit `B` and the\nsignal from the external interrupt controller `E`, then if\n`csrrs t0, mip, t1` is executed, `t0[9]` is written with `B || E`, then\n`B` is written with `B || t1[9]`. If `csrrw t0, mip, t1` is executed,\nthen `t0[9]` is written with `B || E`, and `B` is simply written with\n`t1[9]`. In neither case does `B` depend upon `E`.\n\nThe SEIP field behavior is designed to allow a higher privilege layer to\nmimic external interrupts cleanly, without losing any real external\ninterrupts. The behavior of the CSR instructions is slightly modified\nfrom regular CSR accesses as a result.\n====\n\nIf supervisor mode is implemented, bits `mip`.STIP and `mie`.STIE are\nthe interrupt-pending and interrupt-enable bits for supervisor-level\ntimer interrupts. STIP is writable in `mip`, and may be written by\nM-mode software to deliver timer interrupts to S-mode.\n\nIf supervisor mode is implemented, bits `mip`.SSIP and `mie`.SSIE are\nthe interrupt-pending and interrupt-enable bits for supervisor-level\nsoftware interrupts. SSIP is writable in `mip` and may also be set to 1\nby a platform-specific interrupt controller.\n\n\nbits `mip`.LCOFIP and `mie`.LCOFIE\nare the interrupt-pending and interrupt-enable bits for local counter-overflow\ninterrupts.\nLCOFIP is read-write in `mip` and reflects the occurrence of a local\ncounter-overflow overflow interrupt request resulting from any of the\n`mhpmevent__n__`.OF bits being set.\n\n\nMultiple simultaneous interrupts destined for M-mode are handled in the\nfollowing decreasing priority order: MEI, MSI, MTI, SEI, SSI, STI, LCOFI.\n\n[NOTE]\n====\nThe machine-level interrupt fixed-priority ordering rules were developed\nwith the following rationale.\n\nInterrupts for higher privilege modes must be serviced before interrupts\nfor lower privilege modes to support preemption.\n\nThe platform-specific machine-level interrupt sources in bits 16 and\nabove have platform-specific priority, but are typically chosen to have\nthe highest service priority to support very fast local vectored\ninterrupts.\n\nExternal interrupts are handled before internal (timer/software)\ninterrupts as external interrupts are usually generated by devices that\nmight require low interrupt service times.\n\nSoftware interrupts are handled before internal timer interrupts,\nbecause internal timer interrupts are usually intended for time slicing,\nwhere time precision is less important, whereas software interrupts are\nused for inter-processor messaging. Software interrupts can be avoided\nwhen high-precision timing is required, or high-precision timer\ninterrupts can be routed via a different interrupt path. Software\ninterrupts are located in the lowest four bits of `mip` as these are\noften written by software, and this position allows the use of a single\nCSR instruction with a five-bit immediate.\n====\n\nRestricted views of the `mip` and `mie` registers appear as the `sip`\nand `sie` registers for supervisor level. If an interrupt is delegated\nto S-mode by setting a bit in the `mideleg` register, it becomes visible\nin the `sip` register and is maskable using the `sie` register.\nOtherwise, the corresponding bits in `sip` and `sie` are read-only zero.",
+    "defined-by": {
+      "op": "leaf",
+      "xlen": null,
+      "extensions": [
+        {
+          "name": "Sm",
+          "version": null
+        }
+      ],
+      "conditions": []
+    },
+    "sw-read": "# OR in the hidden smode external interrupt\nreturn\n  $bits(CSR[mip])\n  | ((CSR[misa].S == 1'b1 && pending_smode_external_interrupt)\n       ? 10'h200\n       : 0);",
+    "sw-write": null,
+    "fields": {
+      "SSIP": {
+        "long-name": null,
+        "alias": [
+          "sip.SSIP",
+          "mvip.SSIP"
+        ],
+        "location": "1",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Supervisor Software Interrupt Pending*\n\nReports the current pending state of an (H)S-mode software interrupt, which is generated by writing to this field.\n\n\nWhen using AIA/IMSIC, IPIs are expected to be delivered as external interrupts\nand SSIP is not backed by any hardware update (aside from any aliasing effects).\nHowever, SSIP is still writable by M-mode software and, when written, can be used to\ngenerate an S-mode Software Interrupt.\n\n\n_Aliases__Alias_:\n\n* `sip.SSIP` when `mideleg.SSI` is set\n\n* `mvip.SSIP`",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return SSI_INTR_IMPL ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "VSSIP": {
+        "long-name": null,
+        "alias": [
+          "hip.VSSIP",
+          "hvip.VSSIP",
+          "vsip.SSIP",
+          "sip.SSIP"
+        ],
+        "location": "2",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Virtual Supervisor Software Interrupt Pending*\n\nReports the current pending state of a VS-mode software interrupt, which is generated by writing to this field.\n\n\nWhen using AIA/IMSIC, IPIs are expected to be delivered as external interrupts and VSSIP is not backed by any hardware update (aside from any aliased writes).\nHowever, VSSIP is still writable by M-mode software and, when written, can be used to\ngenerate a VS-mode Software Interrupt.\n\n\n_Aliases_:\n\n* `hip.VSSIP`\n* `hvip.VSSIP`\n* `vsip.SSIP` when `hideleg.VSSI` is set",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "H",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW",
+          "value": "RW"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MSIP": {
+        "long-name": null,
+        "alias": null,
+        "location": "3",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Machine Software Interrupt Pending*\n\nInterrupt-pending bit for machine-level software interrupts.\nMSIP is read-only in mip, and is written by accesses to memory-mapped control registers,\nwhich are used to provide machine-level interprocessor interrupts.\n\n\nWith AIA/IMSIC, IPIs are delivered as external interrupts. As a result, this bit is\nunused and hardwired to 0.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MSI_INTR_IMPL ? CsrFieldType::ROH : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "STIP": {
+        "long-name": null,
+        "alias": [
+          "sip.STIP",
+          "mvip.STIP"
+        ],
+        "location": "5",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Supervisor Timer Interrupt Pending*\n\nReports the current pending state of an (H)S-mode timer interrupt\n\n, which is normally controlled by the `stimecmp` CSR.\n\n, which is generated by software by writing to `mip.STIP`or its alias `mvip.STIP`.\n\n\n\nWhen `menvcfg.STCE` is set, `mip.STIP` is RO-H, and is completely controlled by the timer interrupt device (using `stimecmp`).\n\nWhen `menvcfg.STCE` is clear, `mip.STIP` is RW, and M-mode software may write the bit to inject a Supervisor Timer Interrupt.\n\n\n_Aliases__Alias_:\n\n* `sip.STIP` when `mideleg.STI` is set (though `sip.STIP` is a read-only view)\n\n* `mvip.STIP` when when `menvcfg.STCE` is clear",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return STI_INTR_IMPL ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "VSTIP": {
+        "long-name": null,
+        "alias": [
+          "hip.VSTIP"
+        ],
+        "location": "6",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Virtual Supervisor Timer Interrupt Pending*\n\nReports the current pending state of a VS-mode timer interrupt\n\n, which is normally controlled by the `vstimecmp` CSR, but can also be injected by the hypervisor through `hvip.VSTIP`.\n\n, which is generated by M-mode and/or HS-mode software by writing to `hvip.VSTIP`.\n\n\n\nWhen `menvcfg.STCE` is set (enabling the `Sstc` extension), `mip.VSTIP` is the logical OR of `hvip.VSTIP` and the VS-level interrupt signal generated by the timer device (controlled by the value of `vstimecmp`).\n\nWhen `menvcfg.STCE` is clear (disabling the `Sstc` extension), `mip.VSTIP` is exactly the value of `hvip.VSTIP`.\n\n\n`mip.VSTIP` is never writable. If VS-mode software wants to clear the bit, it must do so\n\nby writing the `vstimecmp` register or\n\nby calling into the hypervisor (which can then clear `hvip.VSTIP`).\n\n_Aliases_:\n\n* `hip.VSTIP`\n* `vsip.STIP` when `hideleg.VSTI` is set\n* `hvip.VSTIP` when `menvcfg.STCE` is clear (though `hvip.VSTIP` is writable)",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "H",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RO-H",
+          "value": "RO-H"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MTIP": {
+        "long-name": null,
+        "alias": null,
+        "location": "7",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Machine Timer Interrupt Pending*\n\nReports the current pending state of an M-mode timer interrupt.\n\nBit is controlled by the timer device (using `mtimecmp`), and is not writable.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MTI_INTR_IMPL ? CsrFieldType::ROH : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SEIP": {
+        "long-name": null,
+        "alias": [
+          "sip.SEIP"
+        ],
+        "location": "9",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Supervisor External Interrupt Pending*\n\nReports the current pending state of an (H)S-mode external interrupt.\n\nThis field has two parts: a software-writable shadow value and a wire from the interrupt controller.\nThe value presented to software in the bit on a CSR read is the logical OR of the software-writable value and the interrupt controller value.\nWhen software writes this bit, only the shadow value is updated (the interrupt controller is not notified of the write).\n\n\nThe software-writable shadow value is aliased in `mvip.SEIP` (`Smaia` extension).\n\n\n_Alias_:\n\n* `sip.SEIP` when `mideleg.SEI` is set (though `sip.SEIP` is read-only)",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return SEI_INTR_IMPL ? CsrFieldType::RWH : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "VSEIP": {
+        "long-name": null,
+        "alias": [
+          "hip.VSEIP",
+          "vsip.SEIP",
+          "sip.SEIP"
+        ],
+        "location": "10",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Virtual Supervisor External Interrupt Pending*\n\nReports the current pending state of a VS-mode external interrupt.\n\nThis field is the logical OR of `hvip.VSEIP` and the wire coming from the interrupt controller.\n\nThe field is not writable by software\n\n(_i.e._, unlike the behavior of `mip.SEIP`/`mvip.SEIP`, attempted writes to `mip.VSEIP` do not propagate to `hvip.VSEIP`)\n\n.\n\n_Aliases_:\n\n* `hip.VSEIP`\n* `vsip.SEIP` when `hideleg.VSEI` is set",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "H",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RO-H",
+          "value": "RO-H"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MEIP": {
+        "long-name": null,
+        "alias": null,
+        "location": "11",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Machine External Interrupt Pending*\n\nReports the current pending state of an M-mode external interrupt.\n\nMEIP is controlled by the external interrupt controller (AIA) .\nIt is not writable by software.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEI_INTR_IMPL ? CsrFieldType::ROH : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SGEIP": {
+        "long-name": null,
+        "alias": "hip.SGEIP",
+        "location": "12",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Supervisor Guest External Interrupt Pending*\n\nRead-only summary of any pending Supervisor Guest External Interrupt Pending, i.e.:\nthe logical-OR reduction of the `hgeip` register.\n\n_Alias_:\n\n* `hip.SGEIP`",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "H",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RO-H",
+          "value": "RO-H"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "LCOFIP": {
+        "long-name": null,
+        "alias": [
+          "sip.LCOFIP",
+          "vsip.LCOFIP"
+        ],
+        "location": "13",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Local Counter Overflow Interrupt pending*\n\n\nWhen `hideleg.LCOFI` is set,\n`vsip.LCOFIP`, `sip.LCOFIP`, and `mip.LCOFIP` are all aliases.\n\n\nWhen a counter overflow interrupt occurs, a hidden sticky bit is set.\n\nSoftware writes 0 to `mip.LCOFIP` to clear the pending interrupt.\n\n_Aliases__Alias_:\n\n* `sip.LCOFIP` when `mideleg.LCOFI` is set\n\n* `vsip.LCOFIP` when `hideleg.LCOFI` is set",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "Sscofpmf",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      }
+    }
+  }
+}

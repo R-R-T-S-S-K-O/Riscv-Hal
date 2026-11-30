@@ -1,0 +1,86 @@
+{
+  "info": {
+    "file-name": "scause.json",
+    "csr-name": "scause",
+    "generated-date": "11/30/2026",
+    "generated-time": "20:26:48"
+  },
+  "csr": {
+    "name": "scause",
+    "full-name": "Supervisor Cause",
+    "alias": null,
+    "address": "0x142",
+    "indirect-address": null,
+    "indirect-slot": null,
+    "virtual-address": null,
+    "writable": true,
+    "priv-mode": "S",
+    "length": "SXLEN",
+    "description": "Reports the cause of the latest exception.",
+    "defined-by": {
+      "op": "leaf",
+      "xlen": null,
+      "extensions": [
+        {
+          "name": "S",
+          "version": null
+        }
+      ],
+      "conditions": []
+    },
+    "sw-read": null,
+    "sw-write": null,
+    "fields": {
+      "CODE": {
+        "long-name": null,
+        "alias": null,
+        "location": null,
+        "rv32-location": "30-0",
+        "rv64-location": "62-0",
+        "rv128-location": null,
+        "description": "Written by hardware when a trap is taken into S-mode.\n\nHolds the interrupt or exception code for the last taken trap.\n\n`scause.CODE` is writable.\n\n[when,\"TRAP_ON_ILLEGAL_WLRL == true\"]\nIf `scause` is written with an undefined cause (combination of `scause.INT` and `scause.CODE`), an `Illegal Instruction` exception occurs.\n\n[when,\"TRAP_ON_ILLEGAL_WLRL == false\"]\nIf `scause` is written with an undefined cause (combination of `scause.INT` and `scause.CODE`), neither `scause.INT` nor `scause.CODE` are modified.\n\nValid interrupt codes are:\n[separator=\"!\"]\n!===\n\n!  !\n\n!===\n\nValid exception codes are:\n[separator=\"!\"]\n!===\n\n!  !\n\n!===",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-RH",
+          "value": "RW-RH"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "# the write only holds if the INT/CODE combination is valid\n# otherwise, the old value is retained\nif (csr_value.INT == 1) {\n  if (valid_interrupt_code?(csr_value.CODE)) {\n    return csr_value.CODE;\n  }\n  return ILLEGAL_WLRL;\n} else {\n  if (valid_exception_code?(csr_value.CODE)) {\n    return csr_value.CODE;\n  }\n  return ILLEGAL_WLRL;\n}"
+      },
+      "INT": {
+        "long-name": null,
+        "alias": null,
+        "location": null,
+        "rv32-location": "31",
+        "rv64-location": "63",
+        "rv128-location": null,
+        "description": "Written by hardware when a trap is taken into S-mode.\n\nWhen set, the last exception was caused by an asynchronous Interrupt.\n\n`scause.INT` is writable.\n\n[when,\"TRAP_ON_ILLEGAL_WLRL == true\"]\nIf `scause` is written with an undefined cause (combination of `scause.INT` and `scause.CODE`), an `Illegal Instruction` exception occurs.\n\n[when,\"TRAP_ON_ILLEGAL_WLRL == false\"]\nIf `scause` is written with an undefined cause (combination of `scause.INT` and `scause.CODE`), neither `scause.INT` nor `scause.CODE` are modified.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-RH",
+          "value": "RW-RH"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "# the write only holds if the INT/CODE combination is valid\n# otherwise, the old value is retained\nif (csr_value.INT == 1) {\n  if (valid_interrupt_code?(csr_value.CODE)) {\n    return 1;\n  }\n  return ILLEGAL_WLRL;\n} else {\n  if (valid_exception_code?(csr_value.CODE)) {\n    return 1;\n  }\n  return ILLEGAL_WLRL;\n}"
+      }
+    }
+  }
+}

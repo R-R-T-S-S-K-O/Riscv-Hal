@@ -1,0 +1,366 @@
+{
+  "info": {
+    "file-name": "sstatus.json",
+    "csr-name": "sstatus",
+    "generated-date": "11/30/2026",
+    "generated-time": "20:26:48"
+  },
+  "csr": {
+    "name": "sstatus",
+    "full-name": "Supervisor Status",
+    "alias": null,
+    "address": "0x100",
+    "indirect-address": null,
+    "indirect-slot": null,
+    "virtual-address": null,
+    "writable": true,
+    "priv-mode": "S",
+    "length": "SXLEN",
+    "description": "The sstatus register tracks and controls the hart's current operating state.\n\nAll fields in sstatus are aliases of the same field in mstatus.",
+    "defined-by": {
+      "op": "leaf",
+      "xlen": null,
+      "extensions": [
+        {
+          "name": "S",
+          "version": null
+        }
+      ],
+      "conditions": []
+    },
+    "sw-read": null,
+    "sw-write": null,
+    "fields": {
+      "SIE": {
+        "long-name": null,
+        "alias": "mstatus.SIE",
+        "location": "1",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*S-mode Interrupt Enable*\n\nAlias of `mstatus.SIE`.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SPIE": {
+        "long-name": null,
+        "alias": "mstatus.SPIE",
+        "location": "5",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*S-mode Previous Interrupt Enable*\n\nAlias of `mstatus.SPIE`.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "UBE": {
+        "long-name": null,
+        "alias": "mstatus.UBE",
+        "location": "6",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*U-mode Big Endian*\n\nAlias of `mstatus.UBE`.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RO",
+          "value": "RO"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SPP": {
+        "long-name": null,
+        "alias": "mstatus.SPP",
+        "location": "8",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*S-mode Previous Privilege*\n\nAlias of `mstatus.SPP`.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "VS": {
+        "long-name": null,
+        "alias": "mstatus.VS",
+        "location": "10-9",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Vector context status.\n\nAlias of `mstatus.VS`.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "Zvl32b",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "FS": {
+        "long-name": null,
+        "alias": "mstatus.FS",
+        "location": "14-13",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Floating point context status.\n\nAlias of `mstatus.FS`.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "F",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "XS": {
+        "long-name": null,
+        "alias": "mstatus.XS",
+        "location": "16-15",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Custom (X) extension context Status.\n\nAlias of `mstatus.XS`.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RO",
+          "value": "RO"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SUM": {
+        "long-name": null,
+        "alias": "mstatus.SUM",
+        "location": "18",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*permit Supervisor Memory Access*\n\nAlias of `mstatus.SUM`.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW",
+          "value": "RW"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MXR": {
+        "long-name": null,
+        "alias": "mstatus.MXR",
+        "location": "19",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Make eXecutable Readable*\n\nAlias of `mstatus.MXR`.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW",
+          "value": "RW"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SPELP": {
+        "long-name": null,
+        "alias": "mstatus.SPELP",
+        "location": "23",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Previous Expected Landing Pad state*\n\nAlias of `mstatus.SPELP`.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "Zicfilp",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SD": {
+        "long-name": null,
+        "alias": "mstatus.SD",
+        "location": null,
+        "rv32-location": "31",
+        "rv64-location": "63",
+        "rv128-location": null,
+        "description": "*State Dirty*\n\nAlias of `mstatus.SD`.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RO-H",
+          "value": "RO-H"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "UXL": {
+        "long-name": null,
+        "alias": "mstatus.UXL",
+        "location": "33-32",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*U-mode XLEN*\n\nAlias of `mstatus.UXL`.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": 64,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RO",
+          "value": "RO"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 2
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      }
+    }
+  }
+}

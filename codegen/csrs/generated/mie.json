@@ -1,0 +1,351 @@
+{
+  "info": {
+    "file-name": "mie.json",
+    "csr-name": "mie",
+    "generated-date": "11/30/2026",
+    "generated-time": "20:26:47"
+  },
+  "csr": {
+    "name": "mie",
+    "full-name": "Machine Interrupt Enable",
+    "alias": null,
+    "address": "0x304",
+    "indirect-address": null,
+    "indirect-slot": null,
+    "virtual-address": null,
+    "writable": true,
+    "priv-mode": "M",
+    "length": "MXLEN",
+    "description": "mip.yaml#/description",
+    "defined-by": {
+      "op": "leaf",
+      "xlen": null,
+      "extensions": [
+        {
+          "name": "Sm",
+          "version": null
+        }
+      ],
+      "conditions": []
+    },
+    "sw-read": null,
+    "sw-write": null,
+    "fields": {
+      "SSIE": {
+        "long-name": null,
+        "alias": null,
+        "location": "1",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Enables Supervisor Software Interrupts.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return SSI_INTR_IMPL ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "VSSIE": {
+        "long-name": null,
+        "alias": null,
+        "location": "2",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Enables Virtual Supervisor Software Interrupts.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "H",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW",
+          "value": "RW"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MSIE": {
+        "long-name": null,
+        "alias": null,
+        "location": "3",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Enables Machine Software Interrupts.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MSI_INTR_IMPL ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "STIE": {
+        "long-name": null,
+        "alias": null,
+        "location": "5",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Enables Supervisor Timer Interrupts.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return STI_INTR_IMPL ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "VSTIE": {
+        "long-name": null,
+        "alias": null,
+        "location": "6",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Enables Virtual Supervisor Timer Interrupts.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "H",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW",
+          "value": "RW"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MTIE": {
+        "long-name": null,
+        "alias": null,
+        "location": "7",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Enables Machine Timer Interrupts.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MTI_INTR_IMPL ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SEIE": {
+        "long-name": null,
+        "alias": null,
+        "location": "9",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Enables Supervisor External Interrupts.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return SEI_INTR_IMPL ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "VSEIE": {
+        "long-name": null,
+        "alias": null,
+        "location": "10",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Enables Virtual Supervisor External Interrupts.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "H",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW",
+          "value": "RW"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MEIE": {
+        "long-name": null,
+        "alias": null,
+        "location": "11",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Enables Machine External Interrupts.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEI_INTR_IMPL ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SGEIE": {
+        "long-name": null,
+        "alias": null,
+        "location": "12",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Enables Supervisor Guest External Interrupts",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "H",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW",
+          "value": "RW"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "LCOFIE": {
+        "long-name": null,
+        "alias": null,
+        "location": "13",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Enables Local Counter Overflow Interrupts.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "Sscofpmf",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW",
+          "value": "RW"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      }
+    }
+  }
+}

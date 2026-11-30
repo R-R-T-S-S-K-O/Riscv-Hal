@@ -19,7 +19,7 @@ string(TOLOWER "${TARGET_PROC}" TARGET_PROC_LOWER)
 string(REGEX REPLACE "[^a-z0-9_]" "_" TARGET_PROC_SAFE "${TARGET_PROC_LOWER}")
 
 set(CSR_GEN_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/codegen/csrs/csrs_gen_header.py")
-set(CSR_JSON_FILE   "${CMAKE_CURRENT_SOURCE_DIR}/codegen/csrs/csrs.json")
+set(CSR_JSON_FILE "${CMAKE_CURRENT_SOURCE_DIR}/codegen/csrs/csr.json")
 set(CSR_GEN_DIR     "${CMAKE_CURRENT_BINARY_DIR}/gen/${TARGET_PROC_SAFE}_rv${TARGET_XLEN}")
 set(CSR_OUT_H_FILE  "${CSR_GEN_DIR}/csr_${TARGET_PROC_SAFE}_rv${TARGET_XLEN}.h")
 

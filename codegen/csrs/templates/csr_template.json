@@ -2,15 +2,15 @@
   "info": {
     "name"       : "csr_template.json",
     "author"     : "Alessio Maroni",
-    "version"    : "v0.1.0",
-    "last-edit"  : "Date: 11/29/2026, Time: 14.57",
+    "version"    : "v0.1.2",
+    "last-edit"  : "Date: 11/30/2026, Time: 20:18",
     "first-edit" : "Date: 11/29/2026, Time: 11:51",
     "description": "General schema template for representing all CSRs in the code generator"
   },
   "template": {
     "name"             : "str",
     "full-name"        : "str",
-    "alias"            : "str | null",
+    "alias"            : "str | str[] | null",
     "address"          : "str | null",
     "indirect-address" : "str | null",
     "indirect-slot"    : "int | null",
@@ -35,7 +35,7 @@
     "fields"           : {
       "<field_name>": {
         "long-name"      : "str | null",
-        "alias"          : "str | null",
+        "alias"          : "str | str[] | null",
         "location"       : "str | null",
         "rv32-location"  : "str | null",
         "rv64-location"  : "str | null",

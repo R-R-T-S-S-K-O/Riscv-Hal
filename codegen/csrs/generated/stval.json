@@ -1,0 +1,61 @@
+{
+  "info": {
+    "file-name": "stval.json",
+    "csr-name": "stval",
+    "generated-date": "11/30/2026",
+    "generated-time": "20:26:48"
+  },
+  "csr": {
+    "name": "stval",
+    "full-name": "Supervisor Trap Value",
+    "alias": null,
+    "address": "0x143",
+    "indirect-address": null,
+    "indirect-slot": null,
+    "virtual-address": null,
+    "writable": true,
+    "priv-mode": "S",
+    "length": "SXLEN",
+    "description": "Holds trap-specific information",
+    "defined-by": {
+      "op": "leaf",
+      "xlen": null,
+      "extensions": [
+        {
+          "name": "S",
+          "version": null
+        }
+      ],
+      "conditions": []
+    },
+    "sw-read": null,
+    "sw-write": null,
+    "fields": {
+      "VALUE": {
+        "long-name": null,
+        "alias": null,
+        "location": null,
+        "rv32-location": "31-0",
+        "rv64-location": "63-0",
+        "rv128-location": null,
+        "description": "Written with trap-specific information when a trap is taken into S-mode.\n\nThe values are:\n\n[separator=\"!\"]\n!===\n! Exception type ! Value\n\n! [0] Instruction address misaligned ! The misaligned virtual PC (same as the value written to `mepc`).\n! [1] Instruction access fault ! The  portion of the  virtual PC causing the access fault (same as the value written to `mepc`).\n! [2] Illegal Instruction ! The encoding of the illegal instruction.\n! [3] Breakpoint\n! [when,\"REPORT_VA_IN_STVAL_ON_BREAKPOINT == true\"]\n  When caused by an EBREAK instruction, the virtual PC of the breakpoint instruction.\n\n  [when,\"REPORT_VA_IN_STVAL_ON_BREAKPOINT == false\"]\n  When caused by an EBREAK instruction, zero.\n\n  When caused by a data address (_i.e._, watchpoint) breakpoint, the faulting virtual address.\n  When caused by an instruction address breakpoint, the faulting virtual PC.\n! [4] Load address misaligned ! The misaligned virtual load address.\n! [5] Load access fault\n! The part of virtual load address causing in the access fault.\n\n  When the load is misaligned, the reported value is the smallest address on the page causing a fault\n  (_e.g._, if an 8-byte load is equally split across a page and the fault occurs on the second page,\n  address + 4 is reported).\n\n  (Even though the access fault arises on a physical address, the virtual address is reported)\n! [6] Store/AMO address misaligned ! The misaligned virtual store/AMO address.\n! [7] Store/AMO access fault\n! The virtual store/AMO address causing the access fault.\n\n  When the store/AMO is misaligned, the reported value is the smallest address on the page causing a fault\n  (_e.g._, if an 8-byte store is equally split across a page and the fault occurs on the second page,\n  address + 4 is reported).\n\n  (Even though the access fault arises on a physical address, the virtual address is reported)\n! [8] Environment call from U-mode or VU-mode ! Zero\n! [9] Environment call from (H)S-mode ! Zero\n\n! [10] Environment call from VS-mode ! Zero\n\n! [12] Instruction page fault\n! The  portion of the  virtual PC causing the page fault\n  (same as the value written to `mepc`).\n! [13] Load page fault\n! The part of the virtual load address causing in the page fault.\n\n  When the load is misaligned, the reported value is the smallest address on the page causing a fault\n  (_e.g._, if an 8-byte load is equally split across a page and the fault occurs on the second page, address + 4 is reported).\n! [15] Store/AMO page fault\n! The virtual store/AMO address causing in the page fault.\n\n  When the store/AMO is misaligned, the reported value is the smallest address on the page causing a fault\n  (_e.g._, if an 8-byte store is equally split across a page and the fault occurs on the second page, address + 4 is reported).\n\n! [20] Instruction guest-page fault\n! The  portion of the  virtual PC causing the fault (same as the value written to `mepc`).\n\n  The guest physical address is reported in `mtval2`.\n! [21] Load guest-page fault\n! The part of the virtual address causing the fault.\n\n  When the load is misaligned, the reported value is the smallest address on the page causing a fault\n  (_e.g._, if an 8-byte load is equally split across a page and the fault occurs on the second page, address + 4 is reported).\n\n  The guest physical address is reported in `mtval2`.\n! [22] Virtual instruction\n! The encoding of the faulting virtual instruction.\n! [23] Store/AMO guest-page fault\n! The part of the virtual address causing the fault.\n\n  When the store/AMO is misaligned, the reported value is the smallest address on the page causing a fault\n  (_e.g._, if an 8-byte store is equally split across a page and the fault occurs on the second page, address + 4 is reported).\n\n  The guest physical address is reported in `htval`.\n\n!===",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-H",
+          "value": "RW-H"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      }
+    }
+  }
+}

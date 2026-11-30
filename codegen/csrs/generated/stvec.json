@@ -1,0 +1,86 @@
+{
+  "info": {
+    "file-name": "stvec.json",
+    "csr-name": "stvec",
+    "generated-date": "11/30/2026",
+    "generated-time": "20:26:48"
+  },
+  "csr": {
+    "name": "stvec",
+    "full-name": "Supervisor Trap Vector",
+    "alias": null,
+    "address": "0x105",
+    "indirect-address": null,
+    "indirect-slot": null,
+    "virtual-address": null,
+    "writable": true,
+    "priv-mode": "S",
+    "length": "SXLEN",
+    "description": "Controls where traps jump.",
+    "defined-by": {
+      "op": "leaf",
+      "xlen": null,
+      "extensions": [
+        {
+          "name": "S",
+          "version": null
+        }
+      ],
+      "conditions": []
+    },
+    "sw-read": null,
+    "sw-write": null,
+    "fields": {
+      "MODE": {
+        "long-name": null,
+        "alias": null,
+        "location": "1-0",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "Vectoring mode for asynchronous interrupts.\n\n0 - Direct, 1 - Vectored\n\nWhen Direct, all synchronous exceptions and asynchronous interrupts jump to (`stvec.BASE` << 2).\n\nWhen Vectored, asynchronous interrupts jump to (`stvec.BASE` << 2 + `scause.CODE`*4) while synchronous exceptions continue to jump to (`stvec.BASE` << 2).",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return ($array_size(STVEC_MODES) == 1) ? CsrFieldType::RO : CsrFieldType::RWR;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return ($array_size(STVEC_MODES) == 1) ? STVEC_MODES[0] : UNDEFINED_LEGAL;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "if ($array_includes?(STVEC_MODES, csr_value.MODE)) {\n  return csr_value.MODE;\n}\nreturn UNDEFINED_LEGAL_DETERMINISTIC;"
+      },
+      "BASE": {
+        "long-name": null,
+        "alias": null,
+        "location": null,
+        "rv32-location": "31-2",
+        "rv64-location": "63-2",
+        "rv128-location": null,
+        "description": "Bits [SXLEN-1:2] of the virtual address of the exception vector for any trap taken into S-mode.\n\nIf the base address is written with a non-canonical address (_i.e._, bits [SXLEN-1:] do not match bit ),\nthe write should be ignored.\n\nWhen `stvec.MODE` is Vectored, the address must be aligned to `STVEC_BASE_ALIGNMENT_VECTORED` bytes.\nA misaligned write leaves an unspecified legal value in the field.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-R",
+          "value": "RW-R"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "# BASE always holds a 4-byte aligned address, which is all Direct mode needs.\n# Vectored mode can require more alignment.\nif ($array_includes?(STVEC_MODES, 1)) {\n  if ((csr_value.MODE == 1) && (({csr_value.BASE, 2'b00} & (STVEC_BASE_ALIGNMENT_VECTORED - 1)) != 0)) {\n    return UNDEFINED_LEGAL_DETERMINISTIC;\n  }\n}\nreturn csr_value.BASE;"
+      }
+    }
+  }
+}

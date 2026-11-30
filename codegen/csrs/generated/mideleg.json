@@ -1,0 +1,372 @@
+{
+  "info": {
+    "file-name": "mideleg.json",
+    "csr-name": "mideleg",
+    "generated-date": "11/30/2026",
+    "generated-time": "20:26:47"
+  },
+  "csr": {
+    "name": "mideleg",
+    "full-name": "Machine Interrupt Delegation",
+    "alias": null,
+    "address": "0x303",
+    "indirect-address": null,
+    "indirect-slot": null,
+    "virtual-address": null,
+    "writable": true,
+    "priv-mode": "M",
+    "length": "MXLEN",
+    "description": "Controls exception delegation from M-mode to HS/S-mode\n\nBy default, all traps at any privilege level are handled in machine\nmode, though a machine-mode handler can redirect traps back to the\nappropriate level with the `MRET` instruction. To increase performance,\nimplementations can provide individual read/write bits within `mideleg`\nto indicate that certain exceptions and interrupts should\nbe processed directly by a lower privilege level.\n\nIn harts with S-mode, the `mideleg` register must\nexist, and setting a bit `mideleg` will delegate the\ncorresponding trap, when occurring in S-mode or U-mode, to the S-mode\ntrap handler\n\n(which could further be delegated to VS-mode through hideleg)\n\n.\n\nIn harts without S-mode, the `mideleg` register should not exist.\n\n[NOTE]\n====\nIn versions 1.9.1 and earlier , this register existed but was\nhardwired to zero in M-mode only, or M/U without N harts. There is no\nreason to require they return zero in those cases, as the `misa`\nregister indicates whether they exist.\n====\n\nIn harts without S-mode, the `mideleg` register is read-only zero.\n\n\nAn implementation can choose to subset the delegatable traps, with the\nsupported delegatable bits found by writing one to every bit location,\nthen reading back the value in `mideleg` to see which bit\npositions hold a one.\n\n[NOTE]\n====\nVersion 1.11 and earlier prohibited having any bits of `mideleg` be\nread-only one. Platform standards may always add such restrictions.\n====\n\nTraps never transition from a more-privileged mode to a less-privileged\nmode. For example, if M-mode has delegated illegal-instruction\nexceptions to S-mode, and M-mode software later executes an illegal\ninstruction, the trap is taken in M-mode, rather than being delegated to\nS-mode. By contrast, traps may be taken horizontally. Using the same\nexample, if M-mode has delegated illegal-instruction exceptions to\nS-mode, and S-mode software later executes an illegal instruction, the\ntrap is taken in S-mode.\n\nDelegated interrupts result in the interrupt being masked at the\ndelegator privilege level. For example, if the supervisor timer\ninterrupt (STI) is delegated to S-mode by setting `mideleg`[5], STIs\nwill not be taken when executing in M-mode. By contrast, if `mideleg`[5]\nis clear, STIs can be taken in any mode and regardless of current mode\nwill transfer control to M-mode.\n\n`mideleg` holds trap delegation bits for individual interrupts, with the\nlayout of bits matching those in the `mip` register (i.e., STIP\ninterrupt delegation control is located in bit 5).\n\nFor exceptions that cannot occur in less privileged modes, the\ncorresponding `medeleg` bits should be read-only zero. In particular,\n`medeleg`[11] is read-only zero.\n\n[when,\"ext?(:Smdbltrp) || ext?(:Ssdbltrp)\"]\nThe `medeleg`[16] is read-only zero as double trap is not delegatable.",
+    "defined-by": {
+      "op": "anyOf",
+      "xlen": null,
+      "extensions": [],
+      "conditions": [
+        {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "Sm",
+              "version": "<= 1.9.1"
+            }
+          ],
+          "conditions": []
+        },
+        {
+          "op": "allOf",
+          "xlen": null,
+          "extensions": [],
+          "conditions": [
+            {
+              "op": "leaf",
+              "xlen": null,
+              "extensions": [
+                {
+                  "name": "S",
+                  "version": "> 1.9.1"
+                }
+              ],
+              "conditions": []
+            },
+            {
+              "op": "leaf",
+              "xlen": null,
+              "extensions": [
+                {
+                  "name": "Sm",
+                  "version": "> 1.9.1"
+                }
+              ],
+              "conditions": []
+            }
+          ]
+        }
+      ]
+    },
+    "sw-read": null,
+    "sw-write": null,
+    "fields": {
+      "SSI": {
+        "long-name": null,
+        "alias": null,
+        "location": "1",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Supervisor Software Interrupt delegation*\n\nWhen 1, Supervisor Software interrupts are delegated to HS/S-mode.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MIDELEG_DELEGATABLE[1] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "if (csr_value.SSI == 0) {\n  if (implemented?(ExtensionName::H)) {\n    CSR[hideleg].SSI = 0;\n  }\n}\nreturn csr_value.SSI;"
+      },
+      "VSSI": {
+        "long-name": null,
+        "alias": null,
+        "location": "2",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Virtual Supervisor Software Interrupt delegation*\n\nWhen 1, Virtual Supervisor Software interrupts are delegated to HS-mode.\n\nVirtual Supervisor Software Interrupts are always delegated to HS-mode, so this field is read-only one.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "H",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RO",
+          "value": "RO"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 1
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MSI": {
+        "long-name": null,
+        "alias": null,
+        "location": "3",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Machine Software interrupt delegation*\n\nWhen 1, Machine Software interrupts are delegated to HS/S-mode.\nThis is unusual but permitted. See https://github.com/riscv/riscv-isa-manual/issues/3162.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MIDELEG_DELEGATABLE[3] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "STI": {
+        "long-name": null,
+        "alias": null,
+        "location": "5",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Supervisor Timer interrupt delegation*\n\nWhen 1, Supervisor Timer interrupts are delegated to HS/S-mode.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MIDELEG_DELEGATABLE[5] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "VSTI": {
+        "long-name": null,
+        "alias": null,
+        "location": "6",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Virtual Supervisor Timer interrupt delegation*\n\nWhen 1, Virtual Supervisor Timer interrupts are delegated to HS-mode.\n\nVirtual Supervisor Time Interrupts are always delegated to HS-mode, so this field is read-only one.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "H",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RO",
+          "value": "RO"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 1
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MTI": {
+        "long-name": null,
+        "alias": null,
+        "location": "7",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Machine Timer interrupt delegation*\n\nWhen 1, Machine Timer interrupts are delegated to HS/S-mode.\nThis is unusual but permitted. See https://github.com/riscv/riscv-isa-manual/issues/3162.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MIDELEG_DELEGATABLE[7] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SEI": {
+        "long-name": null,
+        "alias": null,
+        "location": "9",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Supervisor External interrupt delegation*\n\nWhen 1, Supervisor External interrupts are delegated to HS/S-mode.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MIDELEG_DELEGATABLE[9] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "VSEI": {
+        "long-name": null,
+        "alias": null,
+        "location": "10",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Virtual Supervisor External interrupt delegation*\n\nVirtual Supervisor External Interrupts are always delegated to HS-mode, so this field is read-only one.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "H",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RO",
+          "value": "RO"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 1
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "MEI": {
+        "long-name": null,
+        "alias": null,
+        "location": "11",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Machine External interrupt delegation*\n\nWhen 1, Machine External interrupts are delegated to HS/S-mode.\nThis is unusual but permitted. See https://github.com/riscv/riscv-isa-manual/issues/3162.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MIDELEG_DELEGATABLE[11] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SGEI": {
+        "long-name": null,
+        "alias": null,
+        "location": "12",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Supervisor Guest External Interrupt delegation*\n\nSupervisor Guest External interrupts are always delegated to HS-mode when any guest external interrupts\nare implemented (`NUM_EXTERNAL_GUEST_INTERRUPTS` is nonzero), so this field is read-only one;\notherwise it is read-only zero.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "H",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RO",
+          "value": "RO"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return MIDELEG_DELEGATABLE[12] ? 1 : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "LCOFI": {
+        "long-name": null,
+        "alias": null,
+        "location": "13",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Local Counter Overflow Interrupt delegation*\n\nWhen 1, local counter overflow interrupts are delegated to (H)S-mode.",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "Sscofpmf",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MIDELEG_DELEGATABLE[13] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "if (csr_value.LCOFI == 0) {\n  CSR[hideleg].LCOFI = 0;\n}\nreturn csr_value.LCOFI;"
+      }
+    }
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "info": {
+    "file-name": "sip.json",
+    "csr-name": "sip",
+    "generated-date": "11/30/2026",
+    "generated-time": "20:26:48"
+  },
+  "csr": {
+    "name": "sip",
+    "full-name": "Supervisor Interrupt Pending",
+    "alias": null,
+    "address": "0x144",
+    "indirect-address": null,
+    "indirect-slot": null,
+    "virtual-address": null,
+    "writable": true,
+    "priv-mode": "S",
+    "length": "SXLEN",
+    "description": "A restricted view of the interrupt pending bits in `mip`.\n\nHypervisor-related interrupts (VS-mode interrupts and Supervisor Guest interrupts) are not reflected\nin `sip` even though those interrupts can be taken in HS-mode. Instead, they are reported through `hip`.",
+    "defined-by": {
+      "op": "leaf",
+      "xlen": null,
+      "extensions": [
+        {
+          "name": "S",
+          "version": null
+        }
+      ],
+      "conditions": []
+    },
+    "sw-read": "return $bits(CSR[mip]) & $bits(CSR[mideleg]);",
+    "sw-write": null,
+    "fields": {
+      "SSIP": {
+        "long-name": null,
+        "alias": [
+          "sip.SSIP",
+          "mvip.SSIP"
+        ],
+        "location": "1",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Supervisor Software Interrupt Pending*\n\nReports the current pending state of an (H)S-mode software interrupt.\n\nWhen Supervisor Software Interrupts are not delegated to (H)S-mode (`mideleg.SSI` is clear), `sip.SSIP` is read-only 0.\n\nOtherwise, `sip.SSIP` is an alias of `mip.SSIP`.\n\n\nWhen using AIA/IMSIC, IPIs are expected to be delivered as external interrupts\nand SSIP is not backed by any hardware update (aside from any aliasing effects).\n\nHowever, SSIP is still writable by S-mode software and, when written, can be used to\ngenerate an S-mode Software Interrupt.\n\n\nSince it is an alias, writes to `sip.SSIP` are also be reflected in `mip.SSIP` and `mvip.SSIP`.\n\n_Aliases__Alias_:\n\n* `mip.SSIP` when `mideleg.SSI` is set\n\n* `mvip.SSIP` when `mideleg.SSI` is set\n\n\nTo summarize:\n[separator=\"!\",%autowidth]\n!===\n! `mideleg.SSI` ! `sip.SSIP` behavior\n\n! 0 ! read-only 0\n! 1 ! writable alias of `mip.SSIP` and `mvip.SSIP`\n!===",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-R",
+          "value": "RW-R"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "if (CSR[mideleg].SSI == 1'b1) {\n  CSR[mip].SSIP = csr_value.SSIP;\n  return csr_value.SSIP;\n}\nreturn 1'b0;"
+      },
+      "STIP": {
+        "long-name": null,
+        "alias": [
+          "mip.STIP",
+          "mvip.STIP"
+        ],
+        "location": "5",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Supervisor Timer Interrupt Pending*\n\nReports the current pending state of an (H)S-mode timer interrupt.\n\nWhen Supervisor Timer Interrupts are not delegated to (H)S-mode (_i.e._, `mideleg.STI` is clear), `sip.STIP` is read-only 0.\n\nOtherwise, `sip.STIP` is a read-only view of `mip.STIP`.\n\n_Aliases__Alias_:\n\n* `mip.STIP` when `mideleg.STI` is set\n\n* `mvip.STIP` when `mideleg.SSI` is set and `menvcfg.STCE` is clear.\n\n\nTo summarize:\n[separator=\"!\",%autowidth]\n!===\n! `mideleg.STI` ! `sip.STIP` behavior\n\n! 0 ! read-only 0\n! 1 ! read-only alias of `mip.STIP` (and `mvip.STIP` when `menvcfg.STCE` is clear)\n!===",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RO-H",
+          "value": "RO-H"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SEIP": {
+        "long-name": null,
+        "alias": [
+          "mip.SEIP"
+        ],
+        "location": "9",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Supervisor External Interrupt Pending*\n\nReports the current pending state of an (H)S-mode external interrupt.\n\nWhen Supervisor External Interrupts are not delegated to (H)S-mode (_i.e._, `mideleg.SEI` is clear), `sip.SEIP` is read-only 0.\n\nOtherwise, `sip.SEIP` is a read-only view of `mip.SEIP`.\n\nTo summarize:\n[separator=\"!\",%autowidth]\n!===\n! `mideleg.SEI` ! `sip.SEIP` behavior\n\n! 0 ! read-only 0\n! 1 ! read-only alias of `mip.SEIP`\n!===",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "S",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RO-H",
+          "value": "RO-H"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "LCOFIP": {
+        "long-name": null,
+        "alias": [
+          "mip.LCOFIP",
+          "vsip.LCOFIP"
+        ],
+        "location": "13",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Local Counter Overflow Interrupt pending*\n\nReports the current pending state of a Local Counter Overflow interrupt.\n\nWhen Local Counter Overflow interrupts are not delegated to (H)S-mode (_i.e._, `mideleg.LCOFI` is clear), `sip.LCOFIP` is read-only 0.\n\nOtherwise, `sip.LCOFIP` is an alias of `mip.LCOFIP`.\n\nSoftware writes 0 to `sip.LCOFIP` to clear the pending interrupt.\n\nTo summarize:\n[separator=\"!\",%autowidth]\n!===\n! `mideleg.LCOFI` ! `sip.LCOFIP` behavior\n\n! 0 ! read-only 0\n! 1\na! writable alias of `mip.LCOFIP` (and `vsip.LCOFIP` when `hideleg.LCOFI` is set)\n!===",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "Sscofpmf",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RW-RH",
+          "value": "RW-RH"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": "if (CSR[mideleg].LCOFI == 1'b1) {\n  CSR[mip].LCOFIP = csr_value.LCOFIP;\n  return csr_value.LCOFIP;\n}\nreturn 1'b0;"
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "info": {
+    "file-name": "mhartid.json",
+    "csr-name": "mhartid",
+    "generated-date": "11/30/2026",
+    "generated-time": "20:26:47"
+  },
+  "csr": {
+    "name": "mhartid",
+    "full-name": "Machine Hart ID",
+    "alias": null,
+    "address": "0xF14",
+    "indirect-address": null,
+    "indirect-slot": null,
+    "virtual-address": null,
+    "writable": false,
+    "priv-mode": "M",
+    "length": "MXLEN",
+    "description": "Reports the unique hart-specific ID in the system.",
+    "defined-by": {
+      "op": "leaf",
+      "xlen": null,
+      "extensions": [
+        {
+          "name": "Sm",
+          "version": null
+        }
+      ],
+      "conditions": []
+    },
+    "sw-read": "return hartid();",
+    "sw-write": null,
+    "fields": {
+      "ID": {
+        "long-name": null,
+        "alias": null,
+        "location": null,
+        "rv32-location": "31-0",
+        "rv64-location": "63-0",
+        "rv128-location": null,
+        "description": "hart-specific ID.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RO",
+          "value": "RO"
+        },
+        "reset-value": {
+          "kind": "symbolic",
+          "value": "UNDEFINED_LEGAL"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      }
+    }
+  }
+}

@@ -1,0 +1,536 @@
+{
+  "info": {
+    "file-name": "medeleg.json",
+    "csr-name": "medeleg",
+    "generated-date": "11/30/2026",
+    "generated-time": "20:26:47"
+  },
+  "csr": {
+    "name": "medeleg",
+    "full-name": "Machine Exception Delegation",
+    "alias": null,
+    "address": "0x302",
+    "indirect-address": null,
+    "indirect-slot": null,
+    "virtual-address": null,
+    "writable": true,
+    "priv-mode": "M",
+    "length": "64",
+    "description": "Controls exception delegation from M-mode to (H)S-mode\n\nor, in conjunction with `hedeleg`, to VS-mode\n\n.\n\nAn exception cause is delegated to (H)S-mode when all of the following hold:\n\n* The corresponding field in `medeleg` is set.\n* The current privilege level is not M-mode.\n\n* The same field in `hedeleg` is clear.\n\n\n\nAn exception cause is delegated to VS-mode when all of the following hold:\n\n* The corresponding field in `medeleg` is set.\n* The corresponding field in `hedeleg` is set.\n* The current privilege level is not M-mode or HS-mode.\n\n\nOtherwise, an exception cause is handled by M-mode.\n\nSee xref:prose:interrupts.adoc[interrupt documentation] for more details.",
+    "defined-by": {
+      "op": "leaf",
+      "xlen": null,
+      "extensions": [
+        {
+          "name": "S",
+          "version": null
+        }
+      ],
+      "conditions": []
+    },
+    "sw-read": null,
+    "sw-write": null,
+    "fields": {
+      "IAM": {
+        "long-name": null,
+        "alias": null,
+        "location": "0",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Instruction Address Misaligned*\n\nDelegates Instruction Address Misaligned exceptions to (H)S-mode.\n\nInstruction Address Misaligned exceptions may be further delegated to VS-mode if `hedeleg.IAM` is also set.\n\n\nExceptions are never taken into a less-privileged mode, regardless of `medeleg`.\n\nThe handling mode is determined as follows:\n\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.IAM`# .2+! [.rotate]#`hedeleg.IAM`# 4+^.>! Current Mode\n.>h! `M-mode` .>h! `HS-mode` .>h! `VS-mode` .>h! `VU-mode`\n\n! 0 ! 0 ! M ! M  ! M  ! M\n! 0 ! 1 ! M ! M  ! M  ! M\n! 1 ! 0 ! M ! HS ! HS ! HS\n! 1 ! 1 ! M ! HS ! VS ! VS\n!===\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.IAM`# 2+^.>! Current Mode\n.>h! `M-mode` .>h! `S-mode`\n\n! 0 ! M ! M\n! 1 ! M ! S\n!===",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEDELEG_DELEGATABLE[0] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return MEDELEG_DELEGATABLE[0] ? UNDEFINED_LEGAL : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "IAF": {
+        "long-name": null,
+        "alias": null,
+        "location": "1",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Instruction Access Fault*\n\nDelegates Instruction Access Fault exceptions to (H)S-mode.\n\nInstruction Access Fault exceptions may be further delegated to VS-mode if `hedeleg.IAM` is also set.\n\n\nExceptions are never taken into a less-privileged mode, regardless of `medeleg`.\n\nThe handling mode is determined as follows:\n\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.IAF`# .2+! [.rotate]#`hedeleg.IAF`# 4+^.>! Current Mode\n.>h! `M-mode` .>h! `HS-mode` .>h! `VS-mode` .>h! `VU-mode`\n\n! 0 ! 0 ! M ! M  ! M  ! M\n! 0 ! 1 ! M ! M  ! M  ! M\n! 1 ! 0 ! M ! HS ! HS ! HS\n! 1 ! 1 ! M ! HS ! VS ! VS\n!===\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.IAF`# 2+^.>! Current Mode\n.>h! `M-mode` .>h! `S-mode`\n\n! 0 ! M ! M\n! 1 ! M ! S\n!===",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEDELEG_DELEGATABLE[1] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return MEDELEG_DELEGATABLE[1] ? UNDEFINED_LEGAL : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "II": {
+        "long-name": null,
+        "alias": null,
+        "location": "2",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Illegal Instruction*\n\nDelegates Illegal Instruction exceptions to (H)S-mode.\n\nIllegal Instruction exceptions may be further delegated to VS-mode if `hedeleg.II` is also set.\n\n\nExceptions are never taken into a less-privileged mode, regardless of `medeleg`.\n\nThe handling mode is determined as follows:\n\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.II`# .2+! [.rotate]#`hedeleg.II`# 4+^.>! Current Mode\n.>h! `M-mode` .>h! `HS-mode` .>h! `VS-mode` .>h! `VU-mode`\n\n! 0 ! 0 ! M ! M  ! M  ! M\n! 0 ! 1 ! M ! M  ! M  ! M\n! 1 ! 0 ! M ! HS ! HS ! HS\n! 1 ! 1 ! M ! HS ! VS ! VS\n!===\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.II`# 2+^.>! Current Mode\n.>h! `M-mode` .>h! `S-mode`\n\n! 0 ! M ! M\n! 1 ! M ! S\n!===",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEDELEG_DELEGATABLE[2] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return MEDELEG_DELEGATABLE[2] ? UNDEFINED_LEGAL : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "B": {
+        "long-name": null,
+        "alias": null,
+        "location": "3",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Breakpoint*\n\nDelegates Breakpoint exceptions to (H)S-mode.\n\nBreakpoint exceptions may be further delegated to VS-mode if `hedeleg.B` is also set.\n\n\nExceptions are never taken into a less-privileged mode, regardless of `medeleg`.\n\nThe handling mode is determined as follows:\n\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.B`# .2+! [.rotate]#`hedeleg.B`# 4+^.>! Current Mode\n.>h! `M-mode` .>h! `HS-mode` .>h! `VS-mode` .>h! `VU-mode`\n\n! 0 ! 0 ! M ! M  ! M  ! M\n! 0 ! 1 ! M ! M  ! M  ! M\n! 1 ! 0 ! M ! HS ! HS ! HS\n! 1 ! 1 ! M ! HS ! VS ! VS\n!===\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.B`# 2+^.>! Current Mode\n.>h! `M-mode` .>h! `S-mode`\n\n! 0 ! M ! M\n! 1 ! M ! S\n!===",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEDELEG_DELEGATABLE[3] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return MEDELEG_DELEGATABLE[3] ? UNDEFINED_LEGAL : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "LAM": {
+        "long-name": null,
+        "alias": null,
+        "location": "4",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Load Address Misaligned*\n\nDelegates Load Address Misaligned exceptions to (H)S-mode.\n\nLoad Address Misaligned exceptions may be further delegated to VS-mode if `hedeleg.LAM` is also set.\n\n\nExceptions are never taken into a less-privileged mode, regardless of `medeleg`.\n\n[when,\"MISALIGNED_LDST == true\"]\nNote that because this implementation supports misaligned loads, this exception will never occur.\nHowever, the writable bit should be presented anyway.\n\nThe handling mode is determined as follows:\n\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.LAM`# .2+! [.rotate]#`hedeleg.LAM`# 4+^.>! Current Mode\n.>h! `M-mode` .>h! `HS-mode` .>h! `VS-mode` .>h! `VU-mode`\n\n! 0 ! 0 ! M ! M  ! M  ! M\n! 0 ! 1 ! M ! M  ! M  ! M\n! 1 ! 0 ! M ! HS ! HS ! HS\n! 1 ! 1 ! M ! HS ! VS ! VS\n!===\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.LAM`# 2+^.>! Current Mode\n.>h! `M-mode` .>h! `S-mode`\n\n! 0 ! M ! M\n! 1 ! M ! S\n!===",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEDELEG_DELEGATABLE[4] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return MEDELEG_DELEGATABLE[4] ? UNDEFINED_LEGAL : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "LAF": {
+        "long-name": null,
+        "alias": null,
+        "location": "5",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Load Access Fault*\n\nDelegates Load Access Fault exceptions to (H)S-mode.\n\nLoad Access Fault exceptions may be further delegated to VS-mode if `hedeleg.LAF` is also set.\n\n\nExceptions are never taken into a less-privileged mode, regardless of `medeleg`.\n\nThe handling mode is determined as follows:\n\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.LAF`# .2+! [.rotate]#`hedeleg.LAF`# 4+^.>! Current Mode\n.>h! `M-mode` .>h! `HS-mode` .>h! `VS-mode` .>h! `VU-mode`\n\n! 0 ! 0 ! M ! M  ! M  ! M\n! 0 ! 1 ! M ! M  ! M  ! M\n! 1 ! 0 ! M ! HS ! HS ! HS\n! 1 ! 1 ! M ! HS ! VS ! VS\n!===\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.LAF`# 2+^.>! Current Mode\n.>h! `M-mode` .>h! `S-mode`\n\n! 0 ! M ! M\n! 1 ! M ! S\n!===",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEDELEG_DELEGATABLE[5] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return MEDELEG_DELEGATABLE[5] ? UNDEFINED_LEGAL : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SAM": {
+        "long-name": null,
+        "alias": null,
+        "location": "6",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Store/AMO Address Misaligned*\n\nDelegates Store/AMO Address Misaligned exceptions to (H)S-mode.\n\nStore/AMO Address Misaligned exceptions may be further delegated to VS-mode if `hedeleg.SAM` is also set.\n\n\nExceptions are never taken into a less-privileged mode, regardless of `medeleg`.\n\n[when,\"MISALIGNED_LDST == true && MISALIGNED_AMO == true\"]\nNote that because the implementation supports misaligned stores and misaligned AMOs (or no AMOs), this exception will never occur.\nEven so, the writable bit should be presented anyway.\n\nThe handling mode is determined as follows:\n\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.SAM`# .2+! [.rotate]#`hedeleg.SAM`# 4+^.>! Current Mode\n.>h! `M-mode` .>h! `HS-mode` .>h! `VS-mode` .>h! `VU-mode`\n\n! 0 ! 0 ! M ! M  ! M  ! M\n! 0 ! 1 ! M ! M  ! M  ! M\n! 1 ! 0 ! M ! HS ! HS ! HS\n! 1 ! 1 ! M ! HS ! VS ! VS\n!===\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.SAM`# 2+^.>! Current Mode\n.>h! `M-mode` .>h! `S-mode`\n\n! 0 ! M ! M\n! 1 ! M ! S\n!===",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEDELEG_DELEGATABLE[6] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return MEDELEG_DELEGATABLE[6] ? UNDEFINED_LEGAL : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SAF": {
+        "long-name": null,
+        "alias": null,
+        "location": "7",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Store/AMO Access Fault*\n\nDelegates Store/AMO Access Fault exceptions to (H)S-mode.\n\nStore/AMO Access Fault exceptions may be further delegated to VS-mode if `hedeleg.SAM` is also set.\n\n\nExceptions are never taken into a less-privileged mode, regardless of `medeleg`.\n\nThe handling mode is determined as follows:\n\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.SAF`# .2+! [.rotate]#`hedeleg.SAF`# 4+^.>! Current Mode\n.>h! `M-mode` .>h! `HS-mode` .>h! `VS-mode` .>h! `VU-mode`\n\n! 0 ! 0 ! M ! M  ! M  ! M\n! 0 ! 1 ! M ! M  ! M  ! M\n! 1 ! 0 ! M ! HS ! HS ! HS\n! 1 ! 1 ! M ! HS ! VS ! VS\n!===\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.SAF`# 2+^.>! Current Mode\n.>h! `M-mode` .>h! `S-mode`\n\n! 0 ! M ! M\n! 1 ! M ! S\n!===",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEDELEG_DELEGATABLE[7] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return MEDELEG_DELEGATABLE[7] ? UNDEFINED_LEGAL : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "EU": {
+        "long-name": null,
+        "alias": null,
+        "location": "8",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Environment Call from U-Mode*\n\nDelegates Environment Call from U-mode exceptions to (H)S-mode.\n\nEnvironment Call from U-mode exceptions may be further delegated to VS-mode if `hedeleg.EU` is also set.\n\n\nExceptions are never taken into a less-privileged mode, regardless of `medeleg`.\n\nThe handling mode is determined as follows:\n\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.EU`# .2+! [.rotate]#`hedeleg.EU`# 4+^.>! Current Mode\n.>h! `M-mode` .>h! `HS-mode` .>h! `VS-mode` .>h! `VU-mode`\n\n! 0 ! 0 ! M ! M  ! M  ! M\n! 0 ! 1 ! M ! M  ! M  ! M\n! 1 ! 0 ! M ! HS ! HS ! HS\n! 1 ! 1 ! M ! HS ! VS ! VS\n!===\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.EU`# 2+^.>! Current Mode\n.>h! `M-mode` .>h! `S-mode`\n\n! 0 ! M ! M\n! 1 ! M ! S\n!===",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEDELEG_DELEGATABLE[8] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return MEDELEG_DELEGATABLE[8] ? UNDEFINED_LEGAL : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "ES": {
+        "long-name": null,
+        "alias": null,
+        "location": "9",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Environment Call from S-Mode*\n\nDelegates Environment Call from S-mode exceptions to (H)S-mode.\n\nEnvironment Call from S-mode exceptions _cannot be delegated to VS-mode_.\n\n\nExceptions are never taken into a less-privileged mode, regardless of `medeleg`.\n\nThe handling mode is determined as follows:\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.ES`# 2+^.>! Current Mode\n.>h! `M-mode` .>h! `(H)S-mode`\n\n! 0 ! M ! M\n! 1 ! M ! (H)S\n!===",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEDELEG_DELEGATABLE[9] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return MEDELEG_DELEGATABLE[9] ? UNDEFINED_LEGAL : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "EVS": {
+        "long-name": null,
+        "alias": null,
+        "location": "10",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Environment Call from VS-Mode*\n\nDelegates Environment Call from VS-mode exceptions to (H)S-mode.\n\nEnvironment Call from S-mode exceptions _cannot be delegated to VS-mode_.\n\n\nExceptions are never taken into a less-privileged mode, regardless of `medeleg`.\n\nThe handling mode is determined as follows:\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.EVS`# 2+^.>! Current Mode\n.>h! `M-mode` .>h! `(H)S-mode`\n\n! 0 ! M ! M\n! 1 ! M ! (H)S\n!===",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "H",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEDELEG_DELEGATABLE[10] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return MEDELEG_DELEGATABLE[10] ? UNDEFINED_LEGAL : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "EM": {
+        "long-name": null,
+        "alias": null,
+        "location": "11",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Environment Call from M-Mode*\n\nAn Environment Call from M-mode cannot be delegated, so this is a read-only field.\n\nAll Environment Call from M-mode exceptions are taken by M-mode.",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "RO",
+          "value": "RO"
+        },
+        "reset-value": {
+          "kind": "int",
+          "value": 0
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "IPF": {
+        "long-name": null,
+        "alias": null,
+        "location": "12",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Instruction Page Fault*\n\nDelegates Instruction Page Fault exceptions to (H)S-mode.\n\nInstruction Page Fault exceptions may be further delegated to VS-mode if `hedeleg.IPF` is also set.\n\n\nExceptions are never taken into a less-privileged mode, regardless of `medeleg`.\n\nThe handling mode is determined as follows:\n\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.IPF`# .2+! [.rotate]#`hedeleg.IPF`# 4+^.>! Current Mode\n.>h! `M-mode` .>h! `HS-mode` .>h! `VS-mode` .>h! `VU-mode`\n\n! 0 ! 0 ! M ! M  ! M  ! M\n! 0 ! 1 ! M ! M  ! M  ! M\n! 1 ! 0 ! M ! HS ! HS ! HS\n! 1 ! 1 ! M ! HS ! VS ! VS\n!===\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.IPF`# 2+^.>! Current Mode\n.>h! `M-mode` .>h! `S-mode`\n\n! 0 ! M ! M\n! 1 ! M ! S\n!===",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEDELEG_DELEGATABLE[12] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return MEDELEG_DELEGATABLE[12] ? UNDEFINED_LEGAL : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "LPF": {
+        "long-name": null,
+        "alias": null,
+        "location": "13",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Load Page Fault*\n\nDelegates Load Page Fault exceptions to (H)S-mode.\n\nLoad Page Fault exceptions may be further delegated to VS-mode if `hedeleg.LPF` is also set.\n\n\nExceptions are never taken into a less-privileged mode, regardless of `medeleg`.\n\nThe handling mode is determined as follows:\n\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.LPF`# .2+! [.rotate]#`hedeleg.LPF`# 4+^.>! Current Mode\n.>h! `M-mode` .>h! `HS-mode` .>h! `VS-mode` .>h! `VU-mode`\n\n! 0 ! 0 ! M ! M  ! M  ! M\n! 0 ! 1 ! M ! M  ! M  ! M\n! 1 ! 0 ! M ! HS ! HS ! HS\n! 1 ! 1 ! M ! HS ! VS ! VS\n!===\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.LPF`# 2+^.>! Current Mode\n.>h! `M-mode` .>h! `S-mode`\n\n! 0 ! M ! M\n! 1 ! M ! S\n!===",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEDELEG_DELEGATABLE[13] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return MEDELEG_DELEGATABLE[13] ? UNDEFINED_LEGAL : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SPF": {
+        "long-name": null,
+        "alias": null,
+        "location": "15",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Store/AMO Page Fault*\n\nDelegates Store/AMO Page Fault exceptions to (H)S-mode.\n\nStore/AMO Page Fault exceptions may be further delegated to VS-mode if `hedeleg.SPF` is also set.\n\n\nExceptions are never taken into a less-privileged mode, regardless of `medeleg`.\n\nThe handling mode is determined as follows:\n\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.SPF`# .2+! [.rotate]#`hedeleg.SPF`# 4+^.>! Current Mode\n.>h! `M-mode` .>h! `HS-mode` .>h! `VS-mode` .>h! `VU-mode`\n\n! 0 ! 0 ! M ! M  ! M  ! M\n! 0 ! 1 ! M ! M  ! M  ! M\n! 1 ! 0 ! M ! HS ! HS ! HS\n! 1 ! 1 ! M ! HS ! VS ! VS\n!===\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.LPF`# 2+^.>! Current Mode\n.>h! `M-mode` .>h! `S-mode`\n\n! 0 ! M ! M\n! 1 ! M ! S\n!===",
+        "defined-by": {
+          "op": "none",
+          "xlen": null,
+          "extensions": [],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEDELEG_DELEGATABLE[15] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return MEDELEG_DELEGATABLE[15] ? UNDEFINED_LEGAL : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "IGPF": {
+        "long-name": null,
+        "alias": null,
+        "location": "20",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Instruction Guest Page Fault*\n\nDelegates Instruction Guest Page Fault exceptions to (H)S-mode.\n\nInstruction Guest Page Fault exceptions _cannot be delegated to VS-mode_.\n\n\nExceptions are never taken into a less-privileged mode, regardless of `medeleg`.\n\nThe handling mode is determined as follows:\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.IGPF`# 2+^.>! Current Mode\n.>h! `M-mode` .>h! `(H)S-mode`\n\n! 0 ! M ! M\n! 1 ! M ! HS\n!===",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "H",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEDELEG_DELEGATABLE[20] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return MEDELEG_DELEGATABLE[20] ? UNDEFINED_LEGAL : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "LGPF": {
+        "long-name": null,
+        "alias": null,
+        "location": "21",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Load Guest Page Fault*\n\nDelegates Load Guest Page Fault exceptions to (H)S-mode.\n\nLoad Guest Page Fault exceptions _cannot be delegated to VS-mode_.\n\n\nExceptions are never taken into a less-privileged mode, regardless of `medeleg`.\n\nThe handling mode is determined as follows:\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.LGPF`# 2+^.>! Current Mode\n.>h! `M-mode` .>h! `(H)S-mode`\n\n! 0 ! M ! M\n! 1 ! M ! HS\n!===",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "H",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEDELEG_DELEGATABLE[21] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return MEDELEG_DELEGATABLE[21] ? UNDEFINED_LEGAL : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "VI": {
+        "long-name": null,
+        "alias": null,
+        "location": "22",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Virtual Instruction*\n\nDelegates Virtual Instruction exceptions to (H)S-mode.\n\nVirtual Instruction exceptions _cannot be delegated to VS-mode_.\n\n\nExceptions are never taken into a less-privileged mode, regardless of `medeleg`.\n\nThe handling mode is determined as follows:\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.VI`# 2+^.>! Current Mode\n.>h! `M-mode` .>h! `(H)S-mode`\n\n! 0 ! M ! M\n! 1 ! M ! HS\n!===",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "H",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEDELEG_DELEGATABLE[22] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return MEDELEG_DELEGATABLE[22] ? UNDEFINED_LEGAL : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      },
+      "SGPF": {
+        "long-name": null,
+        "alias": null,
+        "location": "23",
+        "rv32-location": null,
+        "rv64-location": null,
+        "rv128-location": null,
+        "description": "*Store/AMO Guest Page Fault*\n\nDelegates Store/AMO Guest Page Fault exceptions to (H)S-mode.\n\nStore/AMO Guest Page Fault exceptions _cannot be delegated to VS-mode_.\n\n\nExceptions are never taken into a less-privileged mode, regardless of `medeleg`.\n\nThe handling mode is determined as follows:\n\n[separator=\"!\",%autowidth, %footer]\n!===\n.2+! [.rotate]#`medeleg.SGPF`# 2+^.>! Current Mode\n.>h! `M-mode` .>h! `(H)S-mode`\n\n! 0 ! M ! M\n! 1 ! M ! HS\n!===",
+        "defined-by": {
+          "op": "leaf",
+          "xlen": null,
+          "extensions": [
+            {
+              "name": "H",
+              "version": null
+            }
+          ],
+          "conditions": []
+        },
+        "type": {
+          "kind": "DYNAMIC",
+          "value": "return MEDELEG_DELEGATABLE[23] ? CsrFieldType::RW : CsrFieldType::RO;"
+        },
+        "reset-value": {
+          "kind": "dynamic",
+          "value": "return MEDELEG_DELEGATABLE[23] ? UNDEFINED_LEGAL : 0;"
+        },
+        "sw-read": null,
+        "sw-write(csr-value)": null
+      }
+    }
+  }
+}
