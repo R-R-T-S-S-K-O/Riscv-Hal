@@ -1,4 +1,4 @@
-#include <riscv/riscv_xlen.h>
+#include <riscv_lib.h>
 
 int lib_test(void)
 {

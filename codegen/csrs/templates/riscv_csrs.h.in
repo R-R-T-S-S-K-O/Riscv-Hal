@@ -1,0 +1,13 @@
+/**
+ * @file riscv_csrs.h
+ * @brief Auto-generated target CSR wrapper header. Do not edit manually.
+ */
+#ifndef RISCV_CSRS_WRAPPER_H
+#define RISCV_CSRS_WRAPPER_H
+
+#define RISCV_CSR_TARGET_PROC "@TARGET_PROC_SAFE@"
+#define RISCV_CSR_TARGET_XLEN @TARGET_XLEN@U
+
+#include "@CSR_OUT_H_FILENAME@"
+
+#endif /* RISCV_CSRS_WRAPPER_H */
