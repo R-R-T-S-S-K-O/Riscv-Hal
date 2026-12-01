@@ -1,0 +1,3 @@
+[submodule "cores/hazard3"]
+	path = cores/hazard3
+	url = https://github.com/R-R-T-S-S-K-O/hazard3-hal
