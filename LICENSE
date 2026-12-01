@@ -6,3 +6,6 @@ For the full license text and third-party licenses, please check the
 This Source Code Form is subject to the terms of the Mozilla Public
 License, v. 2.0. If a copy of the MPL was not distributed with this
 file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+### Submodule Licenses
+- **hazard3-hal** (`cores/hazard3/` submodule): licensed under the **Apache License 2.0** (`Licenses/Apache-2.0.txt`).
