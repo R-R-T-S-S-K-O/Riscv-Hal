@@ -40,7 +40,7 @@ Code generation is structured into decoupled stages executed across four determi
    When targeting a specific core profile (e.g., `hazard3`), [`resolve_core_csrs.py`](../../../codegen/csrs/resolve_core_csrs.py) filters out registers unsupported by the core, verifies whether core-specific `differences` exist in the baseline bundle (leaving comment placeholders if unimplemented), resolves collisions in favor of the core, merges custom core CSRs, and emits `.build/gen/<core>_rv<xlen>/csrs_<core>.json`.
 
 4. **Stage 2 — Target-Specific C99 Header Generation (`csrs[_<core>].json` $\rightarrow$ `.h`):**
-   [`csrs_gen_header.py`](../../../codegen/csrs/csrs_gen_header.py) consumes the active bundle (`csrs_<core>.json` when a core profile is present, or `csrs.json` for `generic`) for a target `--core` and `--xlen` (`32`, `64`, or `128`), filters registers and bitfields applicable to that XLEN, computes register- and field-level bitmasks, and emits a self-contained C99 header (`.build/gen/<core>_rv<xlen>/csrs_<core>_rv<xlen>.h` or `codegen/csrs/final/csr_<core>_rv<xlen>.h`) ready for direct C inclusion and Rust `bindgen` FFI binding generation.
+   [`csrs_gen_header.py`](../../../codegen/csrs/csrs_gen_header.py) consumes the active bundle (`csrs_<core>.json` when a core profile is present, or `csrs.json` for `generic`) for a target `--core` and `--xlen` (`32`, `64`, or `128`), filters registers and bitfields applicable to that XLEN, computes register- and field-level bitmasks, and emits a self-contained C99 header (`.build/gen/<core>_rv<xlen>/csrs_<core>_rv<xlen>.h`) ready for direct C inclusion and Rust `bindgen` FFI binding generation.
 
 > **Verification Boundary:** Stage 1 and Stage 2 checks guarantee conformance to the syntactic, type, addressing, bit-geometry, core-profile, and C99 symbol-uniqueness rules encoded in the validators; semantic fidelity to the RISC-V ISA and vendor core RTL remains anchored by direct traceability to official specifications and independent review of generated artifacts.
 
@@ -69,14 +69,14 @@ Alongside the `.yaml` files, direct reference is made to the official Privileged
 Per-core microarchitectural profiles and vendor custom CSR specifications are maintained in dedicated core repositories mounted as Git submodules under `cores/<core>/`:
 
 * **Hazard3 Core Repository (`cores/hazard3/`):** [Wren6991/Hazard3 (`doc/sections`)](https://github.com/Wren6991/Hazard3/tree/stable/doc/sections) (`v1.1.1`)
-* **Standalone HAL Submodule:** `hazard3-hal` mounted at `cores/hazard3/`, providing `cores/hazard3/hazard3_core.json` and optional standalone core CSR `.yaml`/`.json` definitions.
+* **Standalone HAL Submodule:** `hazard3-hal` mounted at `cores/hazard3/` (Apache-2.0 licensed), providing `cores/hazard3/hazard3_core.json`, core headers under `cores/hazard3/include/`, and optional standalone core CSR `.yaml`/`.json` definitions.
 
 ## 3. Generation Directory Layout
 
 All scripts, source specifications, templates, and intermediate per-register descriptors reside under [`codegen/csrs/`](../../../codegen/csrs/), core profiles live under `cores/<core>/`, and per-configuration build outputs are isolated under `.build/gen/<core>_rv<xlen>/`:
 
 ```text
-riscLibrary/
+riscv_hal/
 ├── codegen/csrs/
 │   ├── sourcefiles/               # Official .yaml files extracted from riscv-unified-db (read-only)
 │   │   ├── mcause.yaml
@@ -103,20 +103,23 @@ riscLibrary/
 │   ├── templates/                 # Formal JSON schema contracts & CMake wrapper templates
 │   │   ├── csr_template.json
 │   │   ├── riscv_csrs.h.in
-│   │   └── riscv_csrs.c.in
+│   │   └── riscv_csrs.c.in        # (Optional) CMake C wrapper template
 │   ├── generated/                 # Statically validated intermediate .json descriptors
 │   │   └── *.json                 # Individual validated CSR descriptors
-│   ├── final/                     # Optional standalone generated C99 headers
-│   │   ├── csr_generic_rv32.h
-│   │   └── csr_generic_rv64.h
+│   ├── final/                     # Optional manual export directory for C99 headers
 │   ├── gen_csr_json.py            # Stage 1A: YAML -> individual canonical JSON + static validator
 │   ├── merge_csrs_json.py         # Stage 1B: Individual JSONs -> per-build csrs.json bundle
 │   ├── resolve_core_csrs.py       # Stage 1C: Base csrs.json + <core>_core.json -> csrs_<core>.json
 │   └── csrs_gen_header.py         # Stage 2: Canonical JSON -> target C99 header (.h)
 ├── cores/
-│   └── hazard3/                   # Git submodule (`hazard3-hal`)
+│   └── hazard3/                   # Git submodule (`hazard3-hal`, Apache-2.0)
 │       ├── hazard3_core.json      # Hazard3 architectural profile, diffs & custom CSRs
-│       └── csrs/                  # Optional standalone YAML/JSON descriptors for Hazard3
+│       ├── CMakeLists.txt
+│       ├── LICENSE
+│       └── include/
+│           └── riscv_hazard3.h
+├── Documentation/codegen/csrs/
+│   └── csrs_generation.md         # This document
 └── .build/gen/
     ├── generic_rv32/              # Per-build artifacts for TARGET_PROC=generic, TARGET_XLEN=32
     │   ├── csrs.json
@@ -136,7 +139,7 @@ riscLibrary/
 > * **Schema Template:** [`codegen/csrs/templates/csr_template.json`](../../../codegen/csrs/templates/csr_template.json)
 > * **Generated JSON Directory:** [`codegen/csrs/generated/`](../../../codegen/csrs/generated/)
 > * **Core Profiles Directory:** [`cores/`](../../../cores/)
-> * **Final C99 Headers Directory:** [`codegen/csrs/final/`](../../../codegen/csrs/final/)
+> * **Optional Export Headers Directory:** [`codegen/csrs/final/`](../../../codegen/csrs/final/)
 
 ## 4. Scope of Implemented CSRs
 
@@ -351,6 +354,8 @@ Each core submodule follows a uniform directory layout:
 cores/<core>/
 ├── <core>_core.json           # Declarative architectural profile, exclusions, diffs & custom CSRs
 ├── CMakeLists.txt             # Optional core-specific C sources/targets
+├── LICENSE                    # Core submodule license (e.g., Apache-2.0 for hazard3-hal)
+├── include/                   # Core-specific C headers (e.g., riscv_hazard3.h)
 └── csrs/
     ├── sourcefiles/           # Optional standalone .yaml files for core-specific CSRs
     └── generated/             # Optional standalone validated .json descriptors for core CSRs
