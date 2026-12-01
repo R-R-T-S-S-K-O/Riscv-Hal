@@ -12,17 +12,29 @@ CSR_YAML_DIR         := $(CSRS_CODEGEN_DIR)/sourcefiles
 CSR_TEMPLATE         := $(CSRS_CODEGEN_DIR)/templates/csr_template.json
 CSR_GEN_JSON_SCRIPT  := $(CSRS_CODEGEN_DIR)/gen_csr_json.py
 CSRS_MERGE_SCRIPT    := $(CSRS_CODEGEN_DIR)/merge_csrs_json.py
+CSRS_RESOLVE_SCRIPT  := $(CSRS_CODEGEN_DIR)/resolve_core_csrs.py
 CSR_GEN_DIR          := $(CSRS_CODEGEN_DIR)/generated
-CSRS_MERGED_JSON     := $(CSRS_CODEGEN_DIR)/csrs.json
 CSR_YAMLS            := $(wildcard $(CSR_YAML_DIR)/*.yaml)
 CSR_GEN_JSONS        := $(patsubst $(CSR_YAML_DIR)/%.yaml,$(CSR_GEN_DIR)/%.json,$(CSR_YAMLS))
 
 TARGET_PROC_SAFE     := $(shell printf '%s' "$(TARGET_PROC)" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9_]/_/g')
+
+# Core-specific submodule paths (e.g. cores/hazard3/)
+CORE_DIR             := cores/$(TARGET_PROC_SAFE)
+CORE_SPEC_JSON       := $(CORE_DIR)/$(TARGET_PROC_SAFE)_core.json
+CORE_YAML_DIR        := $(CORE_DIR)/csrs/sourcefiles
+CORE_GEN_DIR         := $(CORE_DIR)/csrs/generated
+CORE_YAMLS           := $(wildcard $(CORE_YAML_DIR)/*.yaml)
+CORE_GEN_JSONS       := $(patsubst $(CORE_YAML_DIR)/%.yaml,$(CORE_GEN_DIR)/%.json,$(CORE_YAMLS))
+
+# Per-configuration generated build artifacts inside .build
 GEN_DIR              := $(CMAKE_BUILD_DIR)/gen/$(TARGET_PROC_SAFE)_rv$(TARGET_XLEN)
+CSRS_MERGED_JSON     := $(GEN_DIR)/csrs.json
+GEN_CORE_JSON        := $(GEN_DIR)/csrs_$(TARGET_PROC_SAFE).json
 GEN_H_FILE           := $(GEN_DIR)/csrs_$(TARGET_PROC_SAFE)_rv$(TARGET_XLEN).h
 GEN_WRAPPER_FILE     := $(GEN_DIR)/riscv_csrs.h
 
-.PHONY: all clean clean_csr_json configure gen_csr_json merge_csr gen_csr build_test build_app verify_app run_app
+.PHONY: all clean clean_csr_json configure gen_csr_json gen_core_csr_json merge_csr resolve_csr gen_csr build_test build_app verify_app run_app
 
 all: build_app
 
@@ -30,9 +42,10 @@ clean:
 	rm -rf $(CMAKE_BUILD_DIR)
 
 clean_csr_json:
-	rm -rf $(CSR_GEN_DIR)/*.json $(CSRS_MERGED_JSON)
+	rm -rf $(CSR_GEN_DIR)/*.json $(CSRS_CODEGEN_DIR)/csrs.json
+	rm -rf $(CORE_GEN_DIR)/*.json
 
-configure: merge_csr
+configure: gen_csr_json gen_core_csr_json
 	cmake -S . -B $(CMAKE_BUILD_DIR) \
 		-DCMAKE_TOOLCHAIN_FILE=$(CMAKE_TOOLCHAIN_FILE) \
 		-DTARGET_PROC=$(TARGET_PROC) \
@@ -42,13 +55,35 @@ $(CSR_GEN_DIR)/%.json: $(CSR_YAML_DIR)/%.yaml $(CSR_TEMPLATE) $(CSR_GEN_JSON_SCR
 	@mkdir -p $(CSR_GEN_DIR)
 	python3 $(CSR_GEN_JSON_SCRIPT) "$<" "$(CSR_GEN_DIR)" "$(CSR_TEMPLATE)"
 
+$(CORE_GEN_DIR)/%.json: $(CORE_YAML_DIR)/%.yaml $(CSR_TEMPLATE) $(CSR_GEN_JSON_SCRIPT)
+	@mkdir -p $(CORE_GEN_DIR)
+	python3 $(CSR_GEN_JSON_SCRIPT) "$<" "$(CORE_GEN_DIR)" "$(CSR_TEMPLATE)"
+
 gen_csr_json: $(CSR_GEN_JSONS)
 
+gen_core_csr_json: $(CORE_GEN_JSONS)
+
 merge_csr: gen_csr_json
+	@mkdir -p "$(GEN_DIR)"
 	python3 $(CSRS_MERGE_SCRIPT) --files $(CSR_GEN_JSONS) --out "$(CSRS_MERGED_JSON)" --deterministic
+
+resolve_csr: merge_csr gen_core_csr_json
+	@if [ -f "$(CORE_SPEC_JSON)" ]; then \
+		mkdir -p "$(GEN_DIR)"; \
+		python3 "$(CSRS_RESOLVE_SCRIPT)" \
+			--base-json "$(CSRS_MERGED_JSON)" \
+			--core-json "$(CORE_SPEC_JSON)" \
+			--xlen "$(TARGET_XLEN)" \
+			$(if $(wildcard $(CORE_GEN_DIR)/*.json),--core-csrs-dir "$(CORE_GEN_DIR)") \
+			--out "$(GEN_CORE_JSON)"; \
+	else \
+		echo "No core profile found at $(CORE_SPEC_JSON); using $(CSRS_MERGED_JSON)"; \
+	fi
 
 gen_csr: configure
 	cmake --build $(CMAKE_BUILD_DIR) --target generate_csrs
+	test -f "$(CSRS_MERGED_JSON)"
+	@if [ -f "$(CORE_SPEC_JSON)" ]; then test -f "$(GEN_CORE_JSON)"; fi
 	test -f "$(GEN_H_FILE)"
 	test -f "$(GEN_WRAPPER_FILE)"
 
@@ -64,6 +99,8 @@ verify_app: build_app
 	@echo "Verifying bare-metal ELF..."
 	file "$(CMAKE_APP_ELF)"
 	riscv64-linux-gnu-objdump -h "$(CMAKE_APP_ELF)"
+	test -f "$(CSRS_MERGED_JSON)"
+	@if [ -f "$(CORE_SPEC_JSON)" ]; then test -f "$(GEN_CORE_JSON)"; fi
 	test -f "$(GEN_H_FILE)"
 	test -f "$(GEN_WRAPPER_FILE)"
 

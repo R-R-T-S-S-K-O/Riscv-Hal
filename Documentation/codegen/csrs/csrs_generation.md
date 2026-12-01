@@ -1,12 +1,12 @@
 # CSRs Generation Toolchain
 
-This document describes the architecture, normative sources, data transformation workflow, static verification mechanisms, and C99 code-generation contract implemented in the RISC-V **Control and Status Registers (CSRs)** generation toolchain.
+This document describes the architecture, normative sources, data transformation workflow, core-profile resolution engine, static verification mechanisms, and C99 code-generation contract implemented in the RISC-V **Control and Status Registers (CSRs)** generation toolchain.
 
-The toolchain is designed with **traceability, determinism, and verifiability** as core objectives and is intended for **safety-critical** contexts (although the tools are not yet formally qualified for such environments). Every hardware/architectural definition translated into C99 code (and subsequently exposed to Rust via `bindgen`) is traced back to official RISC-V specifications and verified against static schema, addressing, bit-geometry, and symbol-safety invariants prior to emitting final artifacts.
+The toolchain is designed with **traceability, determinism, and verifiability** as core objectives and is intended for **safety-critical** contexts (although the tools are not yet formally qualified for such environments). Every hardware/architectural definition translated into C99 code (and subsequently exposed to Rust via `bindgen`) is traced back to official RISC-V specifications and verified against static schema, addressing, bit-geometry, core-compatibility, and symbol-safety invariants prior to emitting final artifacts.
 
 ## 1. Pipeline Architecture
 
-Code generation is structured into two decoupled stages executed across three deterministic Python tools:
+Code generation is structured into decoupled stages executed across four deterministic Python tools, isolating per-configuration build artifacts inside `.build/gen/<core>_rv<xlen>/`:
 
 ```text
 +-------------------+      +---------------------+      +------------------------+
@@ -20,25 +20,33 @@ Code generation is structured into two decoupled stages executed across three de
                                                                      |
                                                                      v
 +-------------------+      +---------------------+      +------------------------+
-|   Final Header    | <--- |  csrs_gen_header.py | <--- |  Aggregated csr.json   |
-|  (.h / bindgen)   |      +---------------------+      +------------------------+
-+-------------------+
+| <core>_core.json  | ---> | resolve_core_csrs.py| <--- |   Per-Build csrs.json  |
+| & Core Custom CSR |      +---------------------+      +------------------------+
++-------------------+                 |
+                                      v
++-------------------+      +---------------------+      +------------------------+
+|   Final Header    | <--- |  csrs_gen_header.py | <--- |  csrs_<core>.json (or  |
+|  (.h / bindgen)   |      +---------------------+      |  base csrs.json)       |
++-------------------+                                   +------------------------+
 ```
 
 1. **Stage 1A — Single-CSR Extraction & Static Validation (`YAML` + `Template` $\rightarrow$ `JSON`):**
    [`gen_csr_json.py`](../../../codegen/csrs/gen_csr_json.py) ingests a single register specification from `riscv-unified-db`, normalizes it according to [`csr_template.json`](../../../codegen/csrs/templates/csr_template.json), enforces structural and architectural static checks, and emits an individual canonical descriptor (`codegen/csrs/generated/<csr>.json`).
 
-2. **Stage 1B — Bundle Aggregation & Cross-CSR Validation (`*.json` $\rightarrow$ `csr.json`):**
-   [`merge_csrs_json.py`](../../../codegen/csrs/merge_csrs_json.py) discovers individual CSR JSON descriptors, applies optional privilege or register filters, verifies cross-register uniqueness (no duplicate names, direct/virtual addresses, or indirect `(address, slot)` pairs), sorts registers deterministically, and atomically writes the aggregated `codegen/csrs/generated/csr.json` bundle.
+2. **Stage 1B — Bundle Aggregation & Cross-CSR Validation (`*.json` $\rightarrow$ `csrs.json`):**
+   [`merge_csrs_json.py`](../../../codegen/csrs/merge_csrs_json.py) discovers individual CSR JSON descriptors, applies optional privilege or register filters, verifies cross-register uniqueness (no duplicate names, direct/virtual addresses, or indirect `(address, slot)` pairs), sorts registers deterministically, and atomically writes the aggregated `csrs.json` bundle inside the active per-configuration build directory (`.build/gen/<core>_rv<xlen>/csrs.json`).
 
-3. **Stage 2 — Target-Specific C99 Header Generation (`csr.json` $\rightarrow$ `.h`):**
-   [`csrs_gen_header.py`](../../../codegen/csrs/csrs_gen_header.py) consumes `codegen/csrs/generated/csr.json` (or individual JSON descriptors) for a target `--core` and `--xlen` (`32`, `64`, or `128`), filters registers and bitfields applicable to that XLEN, computes register- and field-level bitmasks, and emits a self-contained C99 header (`codegen/csrs/final/csr_<core>_rv<xlen>.h` or `.build/gen/<core>_rv<xlen>/csr_<core>_rv<xlen>.h`) ready for direct C inclusion and Rust `bindgen` FFI binding generation.
+3. **Stage 1C — Core-Specific Profile Resolution (`csrs.json` + `<core>_core.json` $\rightarrow$ `csrs_<core>.json`):**
+   When targeting a specific core profile (e.g., `hazard3`), [`resolve_core_csrs.py`](../../../codegen/csrs/resolve_core_csrs.py) filters out registers unsupported by the core, verifies whether core-specific `differences` exist in the baseline bundle (leaving comment placeholders if unimplemented), resolves collisions in favor of the core, merges custom core CSRs, and emits `.build/gen/<core>_rv<xlen>/csrs_<core>.json`.
 
-> **Verification Boundary:** Stage 1 and Stage 2 checks guarantee conformance to the syntactic, type, addressing, bit-geometry, and C99 symbol-uniqueness rules encoded in the validators; semantic fidelity to the RISC-V ISA remains anchored by direct traceability to official specifications and independent review of generated artifacts.
+4. **Stage 2 — Target-Specific C99 Header Generation (`csrs[_<core>].json` $\rightarrow$ `.h`):**
+   [`csrs_gen_header.py`](../../../codegen/csrs/csrs_gen_header.py) consumes the active bundle (`csrs_<core>.json` when a core profile is present, or `csrs.json` for `generic`) for a target `--core` and `--xlen` (`32`, `64`, or `128`), filters registers and bitfields applicable to that XLEN, computes register- and field-level bitmasks, and emits a self-contained C99 header (`.build/gen/<core>_rv<xlen>/csrs_<core>_rv<xlen>.h` or `codegen/csrs/final/csr_<core>_rv<xlen>.h`) ready for direct C inclusion and Rust `bindgen` FFI binding generation.
+
+> **Verification Boundary:** Stage 1 and Stage 2 checks guarantee conformance to the syntactic, type, addressing, bit-geometry, core-profile, and C99 symbol-uniqueness rules encoded in the validators; semantic fidelity to the RISC-V ISA and vendor core RTL remains anchored by direct traceability to official specifications and independent review of generated artifacts.
 
 ## 2. Official Normative Sources
 
-To ensure traceability to reference documentation and adherence to the RISC-V specifications, the toolchain combines two official sources:
+To ensure traceability to reference documentation and adherence to the RISC-V specifications, the toolchain combines official RISC-V standards with core-specific architectural specifications:
 
 ### 2.1 RISC-V Unified Database (`riscv-unified-db`)
 
@@ -56,53 +64,78 @@ Alongside the `.yaml` files, direct reference is made to the official Privileged
 
 * **Reference Sections:** Chapter 2 (*Control and Status Registers (CSRs)*, CSR address allocation table), Chapter 3 (*Machine-Level ISA*), and Supervisor-Level CSR chapters.
 
+### 2.3 Core-Specific Architectural Specifications (e.g., Hazard3)
+
+Per-core microarchitectural profiles and vendor custom CSR specifications are maintained in dedicated core repositories mounted as Git submodules under `cores/<core>/`:
+
+* **Hazard3 Core Repository (`cores/hazard3/`):** [Wren6991/Hazard3 (`doc/sections`)](https://github.com/Wren6991/Hazard3/tree/stable/doc/sections) (`v1.1.1`)
+* **Standalone HAL Submodule:** `hazard3-hal` mounted at `cores/hazard3/`, providing `cores/hazard3/hazard3_core.json` and optional standalone core CSR `.yaml`/`.json` definitions.
+
 ## 3. Generation Directory Layout
 
-All scripts, source specifications, templates, intermediate descriptors, and generated headers reside under [`codegen/csrs/`](../../../codegen/csrs/):
+All scripts, source specifications, templates, and intermediate per-register descriptors reside under [`codegen/csrs/`](../../../codegen/csrs/), core profiles live under `cores/<core>/`, and per-configuration build outputs are isolated under `.build/gen/<core>_rv<xlen>/`:
 
 ```text
-codegen/csrs/
-├── sourcefiles/               # Official .yaml files extracted from riscv-unified-db (read-only)
-│   ├── mcause.yaml
-│   ├── medeleg.yaml
-│   ├── mepc.yaml
-│   ├── mhartid.yaml
-│   ├── mideleg.yaml
-│   ├── mie.yaml
-│   ├── mip.yaml
-│   ├── misa.yaml
-│   ├── mscratch.yaml
-│   ├── mstatus.yaml
-│   ├── mstatush.yaml
-│   ├── mtval.yaml
-│   ├── mtvec.yaml
-│   ├── scause.yaml
-│   ├── sepc.yaml
-│   ├── sie.yaml
-│   ├── sip.yaml
-│   ├── sscratch.yaml
-│   ├── sstatus.yaml
-│   ├── stval.yaml
-│   └── stvec.yaml
-├── templates/                 # Formal JSON schema contracts
-│   └── csr_template.json
-├── generated/                 # Statically validated intermediate .json descriptors & bundle
-│   ├── *.json                 # Individual validated CSR descriptors
-│   └── csr.json               # Aggregated & cross-validated CSR bundle (generated on build)
-├── final/                     # Generated C99 headers ready for C integration / Rust bindgen
-│   ├── csr_generic_rv32.h
-│   └── csr_generic_rv64.h
-├── gen_csr_json.py            # Stage 1A: YAML -> individual canonical JSON + static validator
-├── merge_csrs_json.py         # Stage 1B: Individual JSONs -> aggregated csr.json bundle
-├── csrs_gen_header.py         # Stage 2: Canonical JSON -> target C99 header (.h)
-└── riscv_csrs.h.in            # CMake wrapper template for target-independent inclusion
+riscLibrary/
+├── codegen/csrs/
+│   ├── sourcefiles/               # Official .yaml files extracted from riscv-unified-db (read-only)
+│   │   ├── mcause.yaml
+│   │   ├── medeleg.yaml
+│   │   ├── mepc.yaml
+│   │   ├── mhartid.yaml
+│   │   ├── mideleg.yaml
+│   │   ├── mie.yaml
+│   │   ├── mip.yaml
+│   │   ├── misa.yaml
+│   │   ├── mscratch.yaml
+│   │   ├── mstatus.yaml
+│   │   ├── mstatush.yaml
+│   │   ├── mtval.yaml
+│   │   ├── mtvec.yaml
+│   │   ├── scause.yaml
+│   │   ├── sepc.yaml
+│   │   ├── sie.yaml
+│   │   ├── sip.yaml
+│   │   ├── sscratch.yaml
+│   │   ├── sstatus.yaml
+│   │   ├── stval.yaml
+│   │   └── stvec.yaml
+│   ├── templates/                 # Formal JSON schema contracts & CMake wrapper templates
+│   │   ├── csr_template.json
+│   │   ├── riscv_csrs.h.in
+│   │   └── riscv_csrs.c.in
+│   ├── generated/                 # Statically validated intermediate .json descriptors
+│   │   └── *.json                 # Individual validated CSR descriptors
+│   ├── final/                     # Optional standalone generated C99 headers
+│   │   ├── csr_generic_rv32.h
+│   │   └── csr_generic_rv64.h
+│   ├── gen_csr_json.py            # Stage 1A: YAML -> individual canonical JSON + static validator
+│   ├── merge_csrs_json.py         # Stage 1B: Individual JSONs -> per-build csrs.json bundle
+│   ├── resolve_core_csrs.py       # Stage 1C: Base csrs.json + <core>_core.json -> csrs_<core>.json
+│   └── csrs_gen_header.py         # Stage 2: Canonical JSON -> target C99 header (.h)
+├── cores/
+│   └── hazard3/                   # Git submodule (`hazard3-hal`)
+│       ├── hazard3_core.json      # Hazard3 architectural profile, diffs & custom CSRs
+│       └── csrs/                  # Optional standalone YAML/JSON descriptors for Hazard3
+└── .build/gen/
+    ├── generic_rv32/              # Per-build artifacts for TARGET_PROC=generic, TARGET_XLEN=32
+    │   ├── csrs.json
+    │   ├── csrs_generic_rv32.h
+    │   └── riscv_csrs.h
+    └── hazard3_rv32/              # Per-build artifacts for TARGET_PROC=hazard3, TARGET_XLEN=32
+        ├── csrs.json
+        ├── csrs_hazard3.json
+        ├── csrs_hazard3_rv32.h
+        └── riscv_csrs.h
 ```
 
 > **Quick Links to Project Directories & Contracts:**
 >
 > * **Source YAML Directory:** [`codegen/csrs/sourcefiles/`](../../../codegen/csrs/sourcefiles/)
+> * **Templates Directory:** [`codegen/csrs/templates/`](../../../codegen/csrs/templates/)
 > * **Schema Template:** [`codegen/csrs/templates/csr_template.json`](../../../codegen/csrs/templates/csr_template.json)
 > * **Generated JSON Directory:** [`codegen/csrs/generated/`](../../../codegen/csrs/generated/)
+> * **Core Profiles Directory:** [`cores/`](../../../cores/)
 > * **Final C99 Headers Directory:** [`codegen/csrs/final/`](../../../codegen/csrs/final/)
 
 ## 4. Scope of Implemented CSRs
@@ -247,7 +280,7 @@ Each file emitted under [`codegen/csrs/generated/`](../../../codegen/csrs/genera
 
 ## 6. Stage 1B: Aggregating & Cross-Validating CSR Bundles (`merge_csrs_json.py`)
 
-[`merge_csrs_json.py`](../../../codegen/csrs/merge_csrs_json.py) consolidates individual `{info, csr}` JSON files into a single validated `csr.json` bundle while verifying cross-register architectural uniqueness.
+[`merge_csrs_json.py`](../../../codegen/csrs/merge_csrs_json.py) consolidates individual `{info, csr}` JSON files into a single validated `csrs.json` bundle inside the per-configuration build directory (`.build/gen/<core>_rv<xlen>/csrs.json`) while verifying cross-register architectural uniqueness.
 
 ### 6.1 Command-Line Usage & Options
 
@@ -259,7 +292,7 @@ python3 codegen/csrs/merge_csrs_json.py [OPTIONS]
 | :--- | :--- | :--- |
 | `--in-dir DIR` | Script directory | Directory scanned for individual `*.json` CSR descriptors. |
 | `--files FILE ...` | `None` | Explicit list of individual CSR `.json` files to merge (overrides `--in-dir` scan). |
-| `--out FILE` | `<script_dir>/csr.json` | Output path for the aggregated JSON bundle. |
+| `--out FILE` | `<script_dir>/csr.json` | Output path for the aggregated JSON bundle (set to `.build/gen/<core>_rv<xlen>/csrs.json` by CMake). |
 | `--csrs CSV` | `None` | Comma-separated subset of CSR names to include (e.g., `mstatus,mtvec,mepc,mcause`). Fails if any requested CSR is missing. |
 | `--priv {M,S,VS,U,D}` | `None` | Optional filter keeping only CSRs matching the specified privilege mode. |
 | `--exclude FILE ...` | `[]` | Additional filenames to ignore when scanning `--in-dir` (`csr.json` and `--out` are always excluded automatically). |
@@ -270,8 +303,8 @@ python3 codegen/csrs/merge_csrs_json.py [OPTIONS]
 
 ```bash
 python3 codegen/csrs/merge_csrs_json.py \
-  --in-dir codegen/csrs/generated \
-  --out codegen/csrs/generated/csr.json \
+  --files codegen/csrs/generated/*.json \
+  --out .build/gen/generic_rv32/csrs.json \
   --deterministic
 ```
 
@@ -283,15 +316,15 @@ python3 codegen/csrs/merge_csrs_json.py \
   * Duplicate direct CSR addresses (`address`).
   * Duplicate virtual CSR addresses (`virtual-address`).
   * Duplicate indirect CSR mappings (`(indirect-address, indirect-slot)` pairs).
-* **Deterministic Sorting:** Orders CSR entries by `(primary_addr, indirect_slot_or_-1, name)`, ensuring consistent ordering in `csr.json` and downstream C headers regardless of filesystem directory traversal order.
+* **Deterministic Sorting:** Orders CSR entries by `(primary_addr, indirect_slot_or_-1, name)`, ensuring consistent ordering in `csrs.json` and downstream C headers regardless of filesystem directory traversal order.
 * **Atomic Write & Round-Trip Verification:** Serializes the bundle to `<out>.tmp`, atomically replaces `--out` via `Path.replace()`, and re-parses the written file to confirm `info.total-csrs` matches the serialized map length.
 
-### 6.3 Aggregated `csr.json` Structure
+### 6.3 Aggregated `csrs.json` Structure
 
 ```json
 {
   "info": {
-    "name": "csr.json",
+    "name": "csrs.json",
     "generated-date": "01/01/1970",
     "generated-time": "00:00:00",
     "total-csrs": 20,
@@ -306,11 +339,99 @@ python3 codegen/csrs/merge_csrs_json.py \
 }
 ```
 
-## 7. Stage 2: From Canonical JSON to C99 Header (`csrs_gen_header.py`)
+## 7. Stage 1C: Core-Specific Profile Resolution (`resolve_core_csrs.py`)
 
-[`csrs_gen_header.py`](../../../codegen/csrs/csrs_gen_header.py) transforms `codegen/csrs/generated/csr.json` (or an individual CSR `.json` / directory) into a standalone, MISRA-conscious C99 header file tailored to a specific core and register width (`XLEN`).
+Rather than hardcoding processor-specific quirks inside generic C99 templates or polluting standard `riscv-unified-db` files, each supported core is modeled via a self-contained Git submodule under `cores/<core>/` containing a declarative architectural profile (`<core>_core.json`).
 
-### 7.1 Command-Line Usage
+### 7.1 Core Submodule Architecture (`cores/<core>/`)
+
+Each core submodule follows a uniform directory layout:
+
+```text
+cores/<core>/
+├── <core>_core.json           # Declarative architectural profile, exclusions, diffs & custom CSRs
+├── CMakeLists.txt             # Optional core-specific C sources/targets
+└── csrs/
+    ├── sourcefiles/           # Optional standalone .yaml files for core-specific CSRs
+    └── generated/             # Optional standalone validated .json descriptors for core CSRs
+```
+
+#### Synchronizing Core Submodules (`git submodule`)
+
+* **Updating after committing inside `cores/<core>/`:**
+  ```bash
+  cd cores/hazard3 && git push && cd ../..
+  git add cores/hazard3
+  git commit -m "chore(cores): bump hazard3-hal submodule"
+  git push
+  ```
+* **Pulling remote updates made independently on the core repository:**
+  ```bash
+  git submodule update --remote cores/hazard3
+  git add cores/hazard3
+  git commit -m "chore(cores): update hazard3-hal to latest commit"
+  git push
+  ```
+
+### 7.2 Core Profile Schema (`<core>_core.json`)
+
+The core profile JSON defines four architectural sections:
+
+1. **Identity & ISA Envelope (`core`, `version`, `xlen`, `priv`, `isa`):** Declares supported register width (`32`), supported privilege modes (e.g., `["M", "U"]`), standard optional extensions, and vendor custom extensions.
+2. **Unsupported Registers (`unsupported`):** Explicit list of standard CSRs absent on the core (e.g., Supervisor CSRs `sstatus`..`sip`, delegation registers `medeleg`/`mideleg`, hardware counters `time`/`cycle`/`instret`, and `dscratch0`/`dscratch1`).
+3. **Architectural Differences (`differences`):** Per-CSR overrides for standard registers that exist on the core with restricted or hardwired behavior:
+   * `writable: false`: Forces an otherwise writable standard CSR to read-only (e.g., `mip`, `misa`, `mtval`, `mstatush`), suppressing mutator inline functions (`write`, `set`, `clear`) at codegen time.
+   * `read-only-zero-fields` / `read-only-fields`: Forces unimplemented bitfields to `RO` with reset `0`.
+   * `read-only-zero-bits`: Clips hardwired-zero bit spans out of active fields (e.g., `mcause` bits `30:5` hardwired to `0`, narrowing `mcause.CODE` to `[4:0]`).
+   * `warl-constraints`: Attaches legal value sets (`allowed-values`, e.g., `mstatus.MPP` $\in \{0, 3\}$) used to prune illegal enum constants from the generated header.
+   * Range keys (`pmpcfg0_3`, `pmpaddr0_15`, `mhpmcounter3_31`): Automatically expanded into individual CSR names (`pmpcfg0`..`pmpcfg3`) during resolution.
+4. **Custom CSRs (`custom_csrs`):** Vendor-specific registers defined directly in `<core>_core.json` (and/or standalone `.json` files in `cores/<core>/csrs/generated/`), converted into canonical `{info, csr}` descriptors.
+
+### 7.3 Resolution Rules & Precedence Guarantees
+
+[`resolve_core_csrs.py`](../../../codegen/csrs/resolve_core_csrs.py) enforces four deterministic resolution rules:
+
+| Rule | Behavior |
+| :--- | :--- |
+| **1. Strict Unsupported Filtering** | Any CSR listed in `unsupported` or requiring a privilege mode outside `priv` (except Debug mode `D`) is completely omitted from `csrs_<core>.json` and never generated in C99. |
+| **2. Audit Tracking of Effective CSRs** | Records exact sorted lists of `supported-csrs`, `modified-csrs`, `custom-csrs`, `excluded-csrs`, and `unimplemented-diff-csrs` inside `info.core-resolution` in `csrs_<core>.json`. |
+| **3. Default-Library Implementation Check** | Every entry in `differences` is checked against the baseline `csrs.json` bundle. If implemented in the library, core overrides are applied; if **not yet implemented** in the library, the CSR is **not generated** and a structured `TODO(<core>)` entry is recorded in `unimplemented-differences` to emit a C comment placeholder in the final header. |
+| **4. Core Precedence on Collisions** | Whenever a core-specific override (`differences`) or custom/standalone core CSR collides by name or 12-bit address with a generic register, the **core definition always prevails**. |
+
+### 7.4 Hazard3 Core Profile (`cores/hazard3/hazard3_core.json`)
+
+The `hazard3` target (`TARGET_PROC=hazard3`, `TARGET_XLEN=32`, Hazard3 `v1.1.1`) applies the following architectural transformations:
+
+* **Excluded Standard CSRs (22 registers):** All S-mode CSRs (`sstatus`, `sie`, `stvec`, `sscratch`, `sepc`, `scause`, `stval`, `sip`, `satp`, `scounteren`, `senvcfg`), trap delegation CSRs (`medeleg`, `mideleg`, `medelegh`), counter aliases (`time`, `timeh`, `cycle`, `cycleh`, `instret`, `instreth`), and `dscratch0`/`dscratch1`.
+* **Modified Standard CSRs (from baseline bundle):**
+  * `misa` (`0x301`), `mstatush` (`0x310`), `mtval` (`0x343`), `mip` (`0x344`): Forced to `writable: false` (read-only); `misa` unused extension bits and `mstatush.{SBE,MBE}` forced to `RO` reset `0`.
+  * `mstatus` (`0x300`): Fields `SIE`, `SPIE`, `UBE`, `SPP`, `VS`, `FS`, `XS`, `SUM`, `MXR`, `TVM`, `TSR`, `SD` forced to `RO` reset `0`; `MPP` enum constants pruned to `U=0` and `M=3` (`S=1` removed).
+  * `mie` (`0x304`): Supervisor/counter interrupt enable bits (`SSIE`, `STIE`, `SEIE`, `LCOFIE`) forced to `RO` reset `0`.
+  * `mcause` (`0x342`): Bits `[30:5]` clipped as hardwired zero, reducing `mcause.CODE` to `[4:0]`.
+  * `mtvec` (`0x305`), `mepc` (`0x341`), `mhartid` (`0xF14`): Annotated with Hazard3 WARL/hardwired constraints.
+* **Custom Hazard3 CSRs (10 registers):**
+  * `0xBD0`: `h3.pmpcfgm0` (`h3_pmpcfgm0`, `Xh3pmpm` M-mode PMP configuration)
+  * `0xBE0`–`0xBE5`: `h3.meiea`, `h3.meipa`, `h3.meifa`, `h3.meipra`, `h3.meinext`, `h3.meicontext` (`Xh3irq` external interrupt array & preemption context)
+  * `0xBF0`: `h3.msleep` (`Xh3power` sleep/powerdown control)
+  * `0xBF1`: `h3.misa` (`Xh3misa` windowed ISA/extension version query)
+  * `0xBFF`: `h3.dmdata0` (`DEBUG_SUPPORT` Debug Module abstract data register)
+* **Unimplemented Core Overrides (emitted as `/* TODO(hazard3): ... */` comments):** `mvendorid`, `marchid`, `mimpid`, `mconfigptr`, `mcounteren`, `mcountinhibit`, `mhpmcounter3_31`, `mhpmevent3_31`, `pmpcfg0_3`, `pmpaddr0_15`, `tdata3`, and `dcsr` are tracked in `unimplemented-differences` until their corresponding standard YAML specifications are added to `codegen/csrs/sourcefiles/`.
+
+### 7.5 Command-Line Usage (`resolve_core_csrs.py`)
+
+```bash
+python3 codegen/csrs/resolve_core_csrs.py \
+  --base-json .build/gen/hazard3_rv32/csrs.json \
+  --core-json cores/hazard3/hazard3_core.json \
+  --xlen 32 \
+  --out .build/gen/hazard3_rv32/csrs_hazard3.json
+```
+
+## 8. Stage 2: From Canonical JSON to C99 Header (`csrs_gen_header.py`)
+
+[`csrs_gen_header.py`](../../../codegen/csrs/csrs_gen_header.py) transforms `.build/gen/<core>_rv<xlen>/csrs_<core>.json` (or `csrs.json` / an individual CSR `.json` / directory) into a standalone, MISRA-conscious C99 header file tailored to a specific core and register width (`XLEN`).
+
+### 8.1 Command-Line Usage
 
 ```bash
 python3 codegen/csrs/csrs_gen_header.py --core <core_name> --xlen {32,64,128} --json <path_to_json_or_dir> --out <output_header.h>
@@ -319,22 +440,29 @@ python3 codegen/csrs/csrs_gen_header.py --core <core_name> --xlen {32,64,128} --
 **Examples (from repository root):**
 
 ```bash
-# Generate RV32 header from aggregated bundle
+# Generate RV32 header from per-build generic bundle
 python3 codegen/csrs/csrs_gen_header.py \
   --core generic \
   --xlen 32 \
-  --json codegen/csrs/generated/csr.json \
-  --out codegen/csrs/final/csr_generic_rv32.h
+  --json .build/gen/generic_rv32/csrs.json \
+  --out .build/gen/generic_rv32/csrs_generic_rv32.h
 
-# Generate RV64 header from aggregated bundle
+# Generate Hazard3 RV32 header from resolved core bundle
+python3 codegen/csrs/csrs_gen_header.py \
+  --core hazard3 \
+  --xlen 32 \
+  --json .build/gen/hazard3_rv32/csrs_hazard3.json \
+  --out .build/gen/hazard3_rv32/csrs_hazard3_rv32.h
+
+# Generate RV64 header from per-build generic bundle
 python3 codegen/csrs/csrs_gen_header.py \
   --core generic \
   --xlen 64 \
-  --json codegen/csrs/generated/csr.json \
-  --out codegen/csrs/final/csr_generic_rv64.h
+  --json .build/gen/generic_rv64/csrs.json \
+  --out .build/gen/generic_rv64/csrs_generic_rv64.h
 ```
 
-### 7.2 Code-Generation Architecture & Static Safeguards
+### 8.2 Code-Generation Architecture & Static Safeguards
 
 * **XLEN-Aware Filtering (`defined_by_allows_xlen`):**
   * Evaluates each CSR's `defined-by` AST and fixed `length` against `--xlen`. For example, RV32-only registers such as `mstatush` (`0x310`) are automatically emitted when `--xlen 32` and excluded when `--xlen 64`.
@@ -346,19 +474,21 @@ python3 codegen/csrs/csrs_gen_header.py \
 * **Effective Writability Resolution (`is_field_writable`):**
   * Classifies a field as read-only if the parent CSR has `writable: false`, if `type.kind` is in `{"RO", "RO-H", "ROH", "WPRI"}`, if `(csr, field)` is architecturally hardwired read-only (e.g., `mideleg.{MSI,MTI,MEI}`), or if a `DYNAMIC` IDL rule contains only `CsrFieldType::RO` without `CsrFieldType::RW`.
   * Read-only CSRs and read-only fields receive read/test primitives only—mutator functions (`write`, `set`, `clear`, `enable`, `disable`) are intentionally omitted so illegal writes fail at compile time.
-* **Architectural Enum Extraction (`extract_field_enums`):**
-  * Combines curated architectural value tables (`BUILTIN_FIELD_ENUMS`, such as `mstatus.MPP` privilege encodings `U=0`, `S=1`, `M=3`, endianness controls `UBE`/`SBE`/`MBE`, and `mcause.INT`) with pattern-matched enumerations from field descriptions (`stvec.MODE` `DIRECT=0`, `VECTORED=1`).
+* **Architectural & WARL-Filtered Enum Extraction (`extract_field_enums`):**
+  * Combines curated architectural value tables (`BUILTIN_FIELD_ENUMS`, such as `mstatus.MPP` privilege encodings `U=0`, `S=1`, `M=3`, endianness controls `UBE`/`SBE`/`MBE`, and `mcause.INT`) with pattern-matched enumerations from field descriptions (`stvec.MODE` `DIRECT=0`, `VECTORED=1`), pruning values outside `core-warl.allowed-values` when specified by a core profile (e.g., keeping only `U=0` and `M=3` for `mstatus.MPP` on Hazard3).
   * Emits both unshifted (`_VAL_<ENUM>`) and pre-positioned (`_<ENUM>`) constants.
+* **Unimplemented Core Override Placeholders:**
+  * Parses `unimplemented-differences` from `csrs_<core>.json` and renders sanitized `/* TODO(<core>): ... */` block comments at the top of the generated header so unimplemented core overrides remain visible without emitting broken definitions.
 * **Pre-Render & Post-Render Verification (`validate_codegen_invariants`, `register_symbol`, `verify_rendered_header`):**
   * Enforces symbol collision detection across every emitted C macro and static inline function (`register_symbol`), preventing duplicate preprocessor or linker identifiers.
   * Refuses to emit empty headers if zero CSRs match `--xlen`.
   * Post-render pass verifies balanced `#ifndef` / `#define` / `#endif` include guards (`CSR_<CORE>_RV<XLEN>_H`), balanced `/* ... */` comments, single `extern "C"` linkage block, and absence of unresolved Python/JSON tokens (`None`, `null`, `NaN`).
 
-## 8. Generated C99 Header API Reference
+## 9. Generated C99 Header API Reference
 
-Every generated header (`csr_<core>_rv<xlen>.h`) defines `riscv_csr_reg_t` (`uint32_t` for RV32, `uint64_t` for RV64, `__uint128_t` for RV128) and enforces compile-time checks on `__riscv_xlen` and `__riscv_zicsr`.
+Every generated header (`csrs_<core>_rv<xlen>.h`) defines `riscv_csr_reg_t` (`uint32_t` for RV32, `uint64_t` for RV64, `__uint128_t` for RV128) and enforces compile-time checks on `__riscv_xlen` and `__riscv_zicsr`.
 
-### 8.1 Global Constants & Raw Address Zicsr Macros
+### 9.1 Global Constants & Raw Address Zicsr Macros
 
 | Symbol | Description |
 | :--- | :--- |
@@ -372,13 +502,13 @@ Every generated header (`csr_<core>_rv<xlen>.h`) defines `riscv_csr_reg_t` (`uin
 | `RISCV_CSR_RAW_CLEAR(csr_addr, mask)` / `RAW_READ_CLEAR` | Executes atomic `csrc` / `csrrc` with bitmask `mask`. |
 | `RISCV_CSR_RAW_SET_IMM(csr_addr, uimm5)` / `RAW_CLEAR_IMM` | Executes `csrsi` / `csrci` with a 5-bit compile-time immediate (`0..31`). |
 
-## 9. CMake Build Integration & Library Wrapper (`riscv_csrs.h`)
+## 10. CMake Build Integration & Library Wrapper (`riscv_csrs.h`)
 
 Because target register headers are generated dynamically according to the selected core and register width (`csrs_<core>_rv<xlen>.h`), the build system generates a stable indirection header (`riscv_csrs.h`) so library sources and downstream applications never require target-specific `#ifdef` guards.
 
-### 9.1 Wrapper Template (`riscv_csrs.h.in`)
+### 10.1 Wrapper Templates (`codegen/csrs/templates/`)
 
-The wrapper is instantiated at CMake configure time from [`codegen/csrs/riscv_csrs.h.in`](../../../codegen/csrs/riscv_csrs.h.in) via `configure_file(... @ONLY)`:
+The wrapper header is instantiated at CMake configure time from [`codegen/csrs/templates/riscv_csrs.h.in`](../../../codegen/csrs/templates/riscv_csrs.h.in) via `configure_file(... @ONLY)`:
 
 ```c
 /**
@@ -396,20 +526,23 @@ The wrapper is instantiated at CMake configure time from [`codegen/csrs/riscv_cs
 #endif /* RISCV_CSRS_WRAPPER_H */
 ```
 
-During configuration, CMake substitutes `@TARGET_PROC_SAFE@`, `@TARGET_XLEN@`, and `@CSRS_OUT_H_FILENAME@` (e.g., `csrs_generic_rv32.h` or `csrs_hazard3_rv32.h`) and writes `riscv_csrs.h` into `${CMAKE_CURRENT_BINARY_DIR}/gen/<core>_rv<xlen>/` alongside the generated CSR header.
+During configuration, CMake substitutes `@TARGET_PROC_SAFE@`, `@TARGET_XLEN@`, and `@CSRS_OUT_H_FILENAME@` (e.g., `csrs_generic_rv32.h` or `csrs_hazard3_rv32.h`) and writes `riscv_csrs.h` directly into `${CMAKE_CURRENT_BINARY_DIR}/gen/<core>_rv<xlen>/` alongside the generated CSR header. If [`codegen/csrs/templates/riscv_csrs.c.in`](../../../codegen/csrs/templates/riscv_csrs.c.in) is present, CMake also instantiates `${CMAKE_CURRENT_BINARY_DIR}/gen/<core>_rv<xlen>/riscv_csrs.c` and compiles it into `riscvlib` (falling back to `src/riscv/csrs/riscv_csrs.c` otherwise).
 
-### 9.2 Build Orchestration & Configuration Validation
+### 10.2 Build Orchestration & Configuration Validation
 
-The top-level [`Makefile`](../../../Makefile) and [`CMakeLists.txt`](../../../CMakeLists.txt) enforce end-to-end generation and target compatibility before compilation:
+The top-level [`Makefile`](../../../Makefile) and [`CMakeLists.txt`](../../../CMakeLists.txt) enforce end-to-end generation, per-build isolation, and target compatibility before compilation:
 
-* **JSON Bundle Preparation (`Makefile`):** Running `make configure` (or `build_app` / `build_test`) automatically executes Stage 1A (`gen_csr_json.py`) and Stage 1B (`merge_csrs_json.py --deterministic`) to produce the aggregated `codegen/csrs/csrs.json` bundle prior to invoking CMake.
+* **Individual JSON Preparation (`Makefile`):** Running `make configure` (or `build_app` / `build_test`) executes Stage 1A (`gen_csr_json.py`) to ensure `codegen/csrs/generated/*.json` (and any `cores/<core>/csrs/generated/*.json`) are up to date prior to invoking CMake.
 * **Target & Toolchain Validation (`CMakeLists.txt`):**
   * Verifies that `TARGET_XLEN` is in `SUPPORTED_XLEN` (`32`, `64`, `128`) and normalized `TARGET_PROC` is in `SUPPORTED_CORES` (`generic`, `hazard3`).
   * Enforces core-specific architectural constraints (e.g., `hazard3` fails configuration if `TARGET_XLEN != 32`).
   * Cross-checks `TARGET_XLEN` against the active cross-compiler pointer width (`CMAKE_SIZEOF_VOID_P * 8`) to prevent ABI/register-width mismatches.
-* **Header Emission & Target Export:** The `generate_csrs` custom target invokes `csrs_gen_header.py` to emit `csrs_<core>_rv<xlen>.h`, while `riscvlib` exports both `riscv_csrs.h` and `csrs_<core>_rv<xlen>.h` via `target_include_directories` and `FILE_SET generated_headers`.
+* **Per-Build Bundle Merging & Core Resolution (`CMakeLists.txt`):**
+  * Inside `generate_csrs`, CMake invokes `merge_csrs_json.py --deterministic` to emit `.build/gen/<core>_rv<xlen>/csrs.json` for the active build configuration.
+  * When `cores/<core>/<core>_core.json` exists, CMake runs `resolve_core_csrs.py` to emit `.build/gen/<core>_rv<xlen>/csrs_<core>.json` and passes it to `csrs_gen_header.py`.
+* **Header Emission & Target Export:** `csrs_gen_header.py` emits `csrs_<core>_rv<xlen>.h`, while `riscvlib` exports both `riscv_csrs.h` and `csrs_<core>_rv<xlen>.h` via `target_include_directories` and `FILE_SET generated_headers`.
 
-### 9.3 Library Umbrella Inclusion (`riscv_lib.h`)
+### 10.3 Library Umbrella Inclusion (`riscv_lib.h`)
 
 Library modules and external consumers include the top-level library header [`include/riscv_lib.h`](../../../include/riscv_lib.h), which exposes the generated CSR definitions transparently through `<riscv_csrs.h>`:
 
@@ -428,5 +561,6 @@ To switch target core or architecture width, pass `TARGET_PROC` and `TARGET_XLEN
 ```bash
 make TARGET_PROC=generic TARGET_XLEN=32 build_app
 make TARGET_PROC=hazard3 TARGET_XLEN=32 build_app
+make TARGET_PROC=hazard3 TARGET_XLEN=32 resolve_csr
 make TARGET_PROC=generic TARGET_XLEN=64 build_app
 ```

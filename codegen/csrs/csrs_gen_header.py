@@ -671,21 +671,29 @@ def is_field_writable(
 
 
 def extract_field_enums(
-    csr_name: str, field_name: str, description: Any, width: int
+    csr_name: str,
+    field_name: str,
+    description: Any,
+    width: int,
+    core_warl: dict[str, Any] | None = None,
 ) -> tuple[tuple[str, int], ...]:
     """Extract architectural enum constants from field description or built-in mappings."""
     max_val = (1 << width) - 1
+    allowed_vals: set[int] | None = None
+    if isinstance(core_warl, dict) and isinstance(core_warl.get("allowed-values"), list):
+        allowed_vals = {int(v) for v in core_warl["allowed-values"]}
+
     found: dict[str, int] = {}
 
     if (csr_name, field_name) in BUILTIN_FIELD_ENUMS:
         for label, val in BUILTIN_FIELD_ENUMS[(csr_name, field_name)]:
-            if 0 <= val <= max_val:
+            if 0 <= val <= max_val and (allowed_vals is None or val in allowed_vals):
                 found[label] = val
 
     if isinstance(description, str) and description.strip():
         for raw_num, raw_label in ENUM_ITEM_RE.findall(description):
             val = int(raw_num, 10)
-            if not (0 <= val <= max_val):
+            if not (0 <= val <= max_val) or (allowed_vals is not None and val not in allowed_vals):
                 continue
             ident = sanitize_c_ident(raw_label)
             if not ident or ident in ("BIT", "BITS", "RESERVED"):
@@ -807,7 +815,9 @@ def parse_csr_entry(
             field_obj.get("long-name") if isinstance(field_obj.get("long-name"), str) else None
         )
         field_alias = field_obj.get("alias") if isinstance(field_obj.get("alias"), str) else None
-        enums = extract_field_enums(name, fname, field_obj.get("description"), total_width)
+        enums = extract_field_enums(
+            name, fname, field_obj.get("description"), total_width, field_obj.get("core-warl")
+        )
 
         parsed_fields.append(
             CsrFieldDef(
@@ -852,7 +862,7 @@ def parse_csr_entry(
     )
 
 
-def parse_json_file(json_path: Path, xlen: int) -> tuple[list[CsrDef], dict[str, str]]:
+def parse_json_file(json_path: Path, xlen: int) -> tuple[list[CsrDef], dict[str, str], list[str]]:
     """Parse either an aggregated `csr.json` (`{info, csrs}`) or a single CSR JSON (`{info, csr}`)."""
     with json_path.open("r", encoding="utf-8") as handle:
         data = json.load(handle)
@@ -869,6 +879,14 @@ def parse_json_file(json_path: Path, xlen: int) -> tuple[list[CsrDef], dict[str,
         "generated-date": str(top_info.get("generated-date") or "unknown"),
         "generated-time": str(top_info.get("generated-time") or "unknown"),
     }
+
+    unimpl_diffs = data.get("unimplemented-differences") or []
+    placeholder_comments: list[str] = []
+    if isinstance(unimpl_diffs, list):
+        for item in unimpl_diffs:
+            if isinstance(item, dict) and isinstance(item.get("comment"), str):
+                safe_text = item["comment"].replace("/*", "/ *").replace("*/", "* /")
+            placeholder_comments.append(safe_text)
 
     if "csrs" in data:
         if not isinstance(top_info.get("name"), str) or not top_info["name"].strip():
@@ -898,7 +916,7 @@ def parse_json_file(json_path: Path, xlen: int) -> tuple[list[CsrDef], dict[str,
                     f"Key mismatch in '{json_path}': 'csrs.{map_key}' contains CSR '{parsed.name}'."
                 )
             parsed_list.append(parsed)
-        return parsed_list, bundle_meta
+        return parsed_list, bundle_meta, placeholder_comments
 
     if "csr" in data:
         single = parse_csr_entry(
@@ -907,7 +925,7 @@ def parse_json_file(json_path: Path, xlen: int) -> tuple[list[CsrDef], dict[str,
             xlen=xlen,
             fallback_info=top_info,
         )
-        return ([single] if single is not None else []), bundle_meta
+        return ([single] if single is not None else []), bundle_meta, placeholder_comments
 
     raise CodegenValidationError(
         f"Unrecognized CSR JSON schema in '{json_path}': expected 'csrs' or 'csr' top-level key."
@@ -1045,7 +1063,7 @@ def _csr_sort_key(csr: CsrDef) -> tuple[int, int, str]:
     return (primary_addr, slot, csr.name)
 
 
-def load_csrs(json_target: Path, xlen: int) -> tuple[list[CsrDef], dict[str, str]]:
+def load_csrs(json_target: Path, xlen: int) -> tuple[list[CsrDef], dict[str, str], list[str]]:
     """Load, filter by XLEN, deduplicate, and deterministically sort CSR descriptors."""
     if not json_target.exists():
         raise FileNotFoundError(f"CSR JSON path does not exist: {json_target}")
@@ -1061,10 +1079,12 @@ def load_csrs(json_target: Path, xlen: int) -> tuple[list[CsrDef], dict[str, str
 
     csrs: list[CsrDef] = []
     seen_names: dict[str, Path] = {}
+    all_comments: list[str] = []
     bundle_meta = {"name": json_target.name, "generated-date": "unknown", "generated-time": "unknown"}
 
     for path in json_files:
-        parsed_entries, meta = parse_json_file(path, xlen=xlen)
+        parsed_entries, meta, comments = parse_json_file(path, xlen=xlen)
+        all_comments.extend(comments)
         bundle_meta = meta
         for parsed in parsed_entries:
             if parsed.name in seen_names:
@@ -1076,7 +1096,7 @@ def load_csrs(json_target: Path, xlen: int) -> tuple[list[CsrDef], dict[str, str
             csrs.append(parsed)
 
     csrs.sort(key=_csr_sort_key)
-    return csrs, bundle_meta
+    return csrs, bundle_meta, all_comments
 
 
 def build_bitfield_layout_summary(csr: CsrDef) -> str:
@@ -1144,6 +1164,7 @@ def render_header(
     csrs: list[CsrDef],
     header_filename: str,
     bundle_meta: dict[str, str],
+    placeholder_comments: list[str] | None = None,
 ) -> str:
     """Render the complete C99 header (`.h`) from the structured templates."""
     safe_core = sanitize_c_ident(core)
@@ -1178,6 +1199,20 @@ def render_header(
             zero_lit=zero_lit,
         )
     ]
+
+    if placeholder_comments:
+        placeholder_lines = [
+            "/* ============================================================================",
+            f" * Unimplemented Core-Specific CSRs ({core})",
+            " * The following CSRs have architectural overrides in the core profile,",
+            " * but are not yet implemented in the default CSR library bundle:",
+            " * ============================================================================ */",
+        ]
+        for cmt in placeholder_comments:
+            safe_cmt = cmt.replace("/*", "/ *").replace("*/", "* /")
+            placeholder_lines.append(f"/* {safe_cmt} */")
+        placeholder_lines.append("")
+        chunks.append("\n".join(placeholder_lines))
 
     for csr in csrs:
         csr_macro = sanitize_c_ident(csr.name)
@@ -1622,7 +1657,7 @@ def main(argv: list[str] | None = None) -> int:
     out_h_path = Path(args.out_file)
 
     try:
-        csrs, bundle_meta = load_csrs(Path(args.json_target), xlen=args.xlen)
+        csrs, bundle_meta, placeholder_comments = load_csrs(Path(args.json_target), xlen=args.xlen)
         validate_codegen_invariants(core=args.core, xlen=args.xlen, csrs=csrs)
         header_code = render_header(
             core=args.core,
@@ -1630,6 +1665,7 @@ def main(argv: list[str] | None = None) -> int:
             csrs=csrs,
             header_filename=out_h_path.name,
             bundle_meta=bundle_meta,
+            placeholder_comments=placeholder_comments,
         )
         verify_rendered_header(header_code, core=args.core, xlen=args.xlen)
     except (FileNotFoundError, ValueError, json.JSONDecodeError, CodegenValidationError) as exc:
