@@ -36,6 +36,12 @@ GEN_WRAPPER_FILE     := $(GEN_DIR)/riscv_csrs.h
 
 .PHONY: all clean clean_csr_json configure gen_csr_json gen_core_csr_json merge_csr resolve_csr gen_csr build_test build_app verify_app run_app
 
+# Run only once
+setup:
+	@echo "Running setup..."
+	pip install --upgrade cmake
+	sudo apt-get update && sudo apt-get install -y build-essential gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
+
 all: build_app
 
 clean:
