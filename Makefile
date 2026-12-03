@@ -44,6 +44,9 @@ setup:
 
 all: build_app
 
+fast_test:
+	$(MAKE) TARGET_XLEN=32 TARGET_PROC=hazard3 build_app
+
 clean:
 	rm -rf $(CMAKE_BUILD_DIR)
 
