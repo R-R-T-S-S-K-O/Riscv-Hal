@@ -15,29 +15,79 @@ set(CMAKE_C_EXTENSIONS OFF)
 set(SUPPORTED_XLEN "32" "64" "128")
 set(SUPPORTED_CORES "generic" "hazard3")
 
+# Track explicit TARGET_PROC passed via CLI (-DTARGET_PROC=...)
+if(DEFINED TARGET_PROC)
+    get_property(_TARGET_PROC_CACHE_TYPE CACHE TARGET_PROC PROPERTY TYPE)
+    if(NOT _TARGET_PROC_CACHE_TYPE OR _TARGET_PROC_CACHE_TYPE STREQUAL "UNINITIALIZED")
+        set(_TARGET_PROC_EXPLICIT TRUE CACHE INTERNAL "Explicit TARGET_PROC provided")
+    endif()
+endif()
+
+# Allow aliases / environment / toolchain processor when TARGET_PROC was not explicitly passed
+if(DEFINED TARGET_CORE AND NOT TARGET_CORE STREQUAL "")
+    set(TARGET_PROC "${TARGET_CORE}" CACHE STRING "Target Core" FORCE)
+    set(_TARGET_PROC_EXPLICIT TRUE CACHE INTERNAL "Explicit TARGET_PROC provided")
+elseif(DEFINED CORE AND NOT CORE STREQUAL "")
+    set(TARGET_PROC "${CORE}" CACHE STRING "Target Core" FORCE)
+    set(_TARGET_PROC_EXPLICIT TRUE CACHE INTERNAL "Explicit TARGET_PROC provided")
+elseif(NOT _TARGET_PROC_EXPLICIT)
+    if(DEFINED ENV{TARGET_PROC} AND NOT "$ENV{TARGET_PROC}" STREQUAL "")
+        set(TARGET_PROC "$ENV{TARGET_PROC}" CACHE STRING "Target Core" FORCE)
+    elseif(DEFINED CMAKE_SYSTEM_PROCESSOR AND NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "")
+        string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" _SYS_PROC_LOWER)
+        if(_SYS_PROC_LOWER IN_LIST SUPPORTED_CORES)
+            set(TARGET_PROC "${_SYS_PROC_LOWER}" CACHE STRING "Target Core" FORCE)
+        endif()
+    endif()
+endif()
+
 set(TARGET_PROC "generic" CACHE STRING "Target Core")
-set(TARGET_XLEN "32"      CACHE STRING "XLEN (${SUPPORTED_XLEN})")
 set_property(CACHE TARGET_PROC PROPERTY STRINGS ${SUPPORTED_CORES})
-set_property(CACHE TARGET_XLEN PROPERTY STRINGS ${SUPPORTED_XLEN})
 
 # Normalize target core identifier
 string(TOLOWER "${TARGET_PROC}" TARGET_PROC_LOWER)
 string(REGEX REPLACE "[^a-z0-9_]" "_" TARGET_PROC_SAFE "${TARGET_PROC_LOWER}")
-
-# Check if the selected XLEN is supported
-if(NOT TARGET_XLEN IN_LIST SUPPORTED_XLEN)
-    message(FATAL_ERROR "ERROR: XLEN not supported: '${TARGET_XLEN}'. Supported values: ${SUPPORTED_XLEN}")
-endif()
 
 # Check if the selected core is supported
 if(TARGET_PROC_SAFE STREQUAL "" OR NOT TARGET_PROC_SAFE IN_LIST SUPPORTED_CORES)
     message(FATAL_ERROR "ERROR: Core not supported: '${TARGET_PROC}'. Supported cores: ${SUPPORTED_CORES}")
 endif()
 
+# Detect whether TARGET_XLEN was explicitly provided (-DTARGET_XLEN=... or non-cache var)
+set(_XLEN_EXPLICITLY_SET FALSE)
+if(DEFINED TARGET_XLEN)
+    get_property(_TARGET_XLEN_CACHE_TYPE CACHE TARGET_XLEN PROPERTY TYPE)
+    if(NOT _TARGET_XLEN_CACHE_TYPE)
+        set(TARGET_XLEN "${TARGET_XLEN}" CACHE STRING "XLEN (${SUPPORTED_XLEN})" FORCE)
+        set(_XLEN_EXPLICITLY_SET TRUE)
+    elseif(_TARGET_XLEN_CACHE_TYPE STREQUAL "UNINITIALIZED")
+        set(_XLEN_EXPLICITLY_SET TRUE)
+    endif()
+endif()
+
+# Automatically set XLEN=32 for `hazard3` when TARGET_XLEN is omitted or stale from another core
+if(TARGET_PROC_SAFE STREQUAL "hazard3")
+    if(NOT _XLEN_EXPLICITLY_SET AND (NOT DEFINED TARGET_XLEN OR TARGET_XLEN STREQUAL "" OR NOT _PREV_TARGET_PROC STREQUAL "hazard3"))
+        set(TARGET_XLEN "32" CACHE STRING "XLEN (${SUPPORTED_XLEN})" FORCE)
+        message(STATUS "TARGET_XLEN not specified for 'hazard3'; automatically setting XLEN=32")
+    endif()
+endif()
+
+set(TARGET_XLEN "32" CACHE STRING "XLEN (${SUPPORTED_XLEN})")
+set_property(CACHE TARGET_XLEN PROPERTY STRINGS ${SUPPORTED_XLEN})
+set(_PREV_TARGET_PROC "${TARGET_PROC_SAFE}" CACHE INTERNAL "Previous normalized target core")
+
+# Check if the selected XLEN is supported
+if(NOT TARGET_XLEN IN_LIST SUPPORTED_XLEN)
+    message(FATAL_ERROR "ERROR: XLEN not supported: '${TARGET_XLEN}'. Supported values: ${SUPPORTED_XLEN}")
+endif()
+
 # Specific check for `hazard3` core, which only supports XLEN=32
 if(TARGET_PROC_SAFE STREQUAL "hazard3" AND NOT TARGET_XLEN STREQUAL "32")
     message(FATAL_ERROR "ERROR: 'hazard3' core supports only XLEN=32 (got XLEN=${TARGET_XLEN})")
 endif()
+
+message(STATUS "riscvlib target configuration: core=${TARGET_PROC_SAFE}, XLEN=${TARGET_XLEN}")
 
 # Check consistency between TARGET_XLEN and active C compiler pointer width (when cross-compiling)
 if(CMAKE_CROSSCOMPILING AND DEFINED CMAKE_SIZEOF_VOID_P)
@@ -66,10 +116,10 @@ set(CORE_DIR            "${CMAKE_CURRENT_SOURCE_DIR}/cores/${TARGET_PROC_SAFE}")
 set(CORE_SPEC_JSON      "${CORE_DIR}/${TARGET_PROC_SAFE}_core.json")
 set(CORE_CSRS_DIR       "${CORE_DIR}/csrs/generated")
 
-# Per-configuration build output directory (.build/gen/<core>_rv<xlen>/)
-set(CSRS_GEN_DIR        "${CMAKE_CURRENT_BINARY_DIR}/gen/${TARGET_PROC_SAFE}_rv${TARGET_XLEN}")
+# Per-configuration build output directory (.build/gen/<core>_<xlen>/)
+set(CSRS_GEN_DIR        "${CMAKE_CURRENT_BINARY_DIR}/gen/${TARGET_PROC_SAFE}_${TARGET_XLEN}")
 set(CSRS_BASE_JSON_FILE "${CSRS_GEN_DIR}/csrs.json")
-set(CSRS_OUT_H_FILENAME "csrs_${TARGET_PROC_SAFE}_rv${TARGET_XLEN}.h")
+set(CSRS_OUT_H_FILENAME "csrs_${TARGET_PROC_SAFE}_${TARGET_XLEN}.h")
 set(CSRS_OUT_H_FILE     "${CSRS_GEN_DIR}/${CSRS_OUT_H_FILENAME}")
 set(CSRS_WRAPPER_H_FILE "${CSRS_GEN_DIR}/riscv_csrs.h")
 
@@ -88,7 +138,7 @@ if(CSR_PER_REG_COUNT EQUAL 0)
     message(FATAL_ERROR "ERROR: No per-CSR JSON files found in: ${CSRS_PER_REG_DIR}")
 endif()
 
-# Generate stable wrapper header (`riscv_csrs.h`) pointing to `csrs_<core>_rv<xlen>.h`
+# Generate stable wrapper header (`riscv_csrs.h`) pointing to `csrs_<core>_<xlen>.h`
 configure_file(
     "${CSRS_WRAPPER_H_IN}"
     "${CSRS_WRAPPER_H_FILE}"
@@ -115,7 +165,7 @@ else()
     set(RISCV_CSRS_C_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/riscv/csrs/riscv_csrs.c")
 endif()
 
-# Stage 1: Merge per-register JSONs into per-build `.build/gen/<core>_rv<xlen>/csrs.json`
+# Stage 1: Merge per-register JSONs into per-build `.build/gen/<core>_<xlen>/csrs.json`
 add_custom_command(
     OUTPUT "${CSRS_BASE_JSON_FILE}"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${CSRS_GEN_DIR}"
@@ -163,7 +213,7 @@ else()
     set(CSRS_ACTIVE_JSON "${CSRS_BASE_JSON_FILE}")
 endif()
 
-# Stage 3: Generate C99 header (`csrs_<core>_rv<xlen>.h`)
+# Stage 3: Generate C99 header (`csrs_<core>_<xlen>.h`)
 add_custom_command(
     OUTPUT "${CSRS_OUT_H_FILE}"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${CSRS_GEN_DIR}"
