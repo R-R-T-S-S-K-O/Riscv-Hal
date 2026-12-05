@@ -2,7 +2,7 @@
 #define RISCV_CSR_SYNC_H
 
 #include "riscv_fence.h"
-#include "riscv_zicsr.h"
+#include "riscv_zicsrs.h"
 
 #define RISCV_CSR_READ_FENCED(csr) ({                   \
     static_riscv_fence_iorw_iorw();                     \

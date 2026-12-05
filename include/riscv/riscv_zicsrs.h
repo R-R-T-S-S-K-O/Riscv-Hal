@@ -3,25 +3,24 @@
 
 #include "riscv_xlen.h"
 
-#define RISCV_READ_CSR(csr)
-({              \
+#define RISCV_CSR_READ(csr) __extension__ ({            \
     riscv_xlen_t _val;                                  \
     __asm__ __volatile__("csrr %0, " #csr               \
-                         : "=r"(val)                    \
+                         : "=r"(_val)                   \
                          :                              \
                          : "memory");                   \
     _val;                                               \
 })
 
-#define RISCV_WRITE_CSR(csr, val) 
-({        \
+#define RISCV_CSR_WRITE(csr, val) do {                  \
+    riscv_xlen_t _tmp = (riscv_xlen_t)(val);            \
     __asm__ __volatile__("csrw " #csr ", %0"            \
                          :                              \
-                         : "r"(val)                     \
+                         : "r"(_tmp)                    \
                          : "memory");                   \
-}) while(0)
+} while (0)
 
-#define RISCV_SET_CSR(csr, mask) do {                   \
+#define RISCV_CSR_SET(csr, mask) do {                   \
     riscv_xlen_t _tmp = (riscv_xlen_t)(mask);           \
     __asm__ __volatile__("csrs " #csr ", %0"            \
                          :                              \
@@ -29,7 +28,7 @@
                          : "memory");                   \
 } while (0)
 
-#define RISCV_CLEAR_CSR(csr, mask) do {                 \
+#define RISCV_CSR_CLEAR(csr, mask) do {                 \
     riscv_xlen_t _tmp = (riscv_xlen_t)(mask);           \
     __asm__ __volatile__("csrc " #csr ", %0"            \
                          :                              \
@@ -37,7 +36,7 @@
                          : "memory");                   \
 } while (0)
 
-#define RISCV_READ_CLEAR_CSR(csr, mask) ({              \
+#define RISCV_CSR_READ_CLEAR(csr, mask) __extension__ ({\
     riscv_xlen_t _prev;                                 \
     riscv_xlen_t _tmp = (riscv_xlen_t)(mask);           \
     __asm__ __volatile__("csrrc %0, " #csr ", %1"       \
@@ -46,7 +45,5 @@
                          : "memory");                   \
     _prev;                                              \
 })
-
-#define RISCV_WRITE_CSR(csr, val)
 
 #endif /* RISCV_ZICSRS_H */
