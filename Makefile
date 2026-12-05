@@ -1,7 +1,20 @@
 CMAKE_BUILD_DIR      := ./.build
 
 TARGET_PROC          ?= generic
-TARGET_XLEN          ?= 32
+TARGET_PROC_SAFE     := $(shell printf '%s' "$(TARGET_PROC)" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9_]/_/g')
+
+# Automatically set TARGET_XLEN=32 for hazard3 when omitted/empty; fail if != 32
+ifeq ($(TARGET_PROC_SAFE),hazard3)
+  ifeq ($(filter command line environment,$(origin TARGET_XLEN)),)
+    TARGET_XLEN := 32
+  else ifeq ($(strip $(TARGET_XLEN)),)
+    TARGET_XLEN := 32
+  else ifneq ($(TARGET_XLEN),32)
+    $(error ERROR: 'hazard3' core supports only XLEN=32 (got XLEN=$(TARGET_XLEN)))
+  endif
+else
+  TARGET_XLEN ?= 32
+endif
 
 CMAKE_TOOLCHAIN_FILE ?= cmake/toolchains/rv$(TARGET_XLEN)-toolchain.cmake
 CMAKE_APP_ELF        := $(CMAKE_BUILD_DIR)/riscvlib_app
@@ -17,8 +30,6 @@ CSR_GEN_DIR          := $(CSRS_CODEGEN_DIR)/generated
 CSR_YAMLS            := $(wildcard $(CSR_YAML_DIR)/*.yaml)
 CSR_GEN_JSONS        := $(patsubst $(CSR_YAML_DIR)/%.yaml,$(CSR_GEN_DIR)/%.json,$(CSR_YAMLS))
 
-TARGET_PROC_SAFE     := $(shell printf '%s' "$(TARGET_PROC)" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9_]/_/g')
-
 # Core-specific submodule paths (e.g. cores/hazard3/)
 CORE_DIR             := cores/$(TARGET_PROC_SAFE)
 CORE_SPEC_JSON       := $(CORE_DIR)/$(TARGET_PROC_SAFE)_core.json
@@ -28,13 +39,13 @@ CORE_YAMLS           := $(wildcard $(CORE_YAML_DIR)/*.yaml)
 CORE_GEN_JSONS       := $(patsubst $(CORE_YAML_DIR)/%.yaml,$(CORE_GEN_DIR)/%.json,$(CORE_YAMLS))
 
 # Per-configuration generated build artifacts inside .build
-GEN_DIR              := $(CMAKE_BUILD_DIR)/gen/$(TARGET_PROC_SAFE)_rv$(TARGET_XLEN)
+GEN_DIR              := $(CMAKE_BUILD_DIR)/gen/$(TARGET_PROC_SAFE)_$(TARGET_XLEN)
 CSRS_MERGED_JSON     := $(GEN_DIR)/csrs.json
 GEN_CORE_JSON        := $(GEN_DIR)/csrs_$(TARGET_PROC_SAFE).json
-GEN_H_FILE           := $(GEN_DIR)/csrs_$(TARGET_PROC_SAFE)_rv$(TARGET_XLEN).h
+GEN_H_FILE           := $(GEN_DIR)/csrs_$(TARGET_PROC_SAFE)_$(TARGET_XLEN).h
 GEN_WRAPPER_FILE     := $(GEN_DIR)/riscv_csrs.h
 
-.PHONY: all clean clean_csr_json configure gen_csr_json gen_core_csr_json merge_csr resolve_csr gen_csr build_test build_app verify_app run_app
+.PHONY: setup all fast_test clean clean_csr_json configure gen_csr_json gen_core_csr_json merge_csr resolve_csr gen_csr build_test build_app verify_app run_app
 
 # Run only once
 setup:
@@ -45,7 +56,7 @@ setup:
 all: build_app
 
 fast_test:
-	$(MAKE) TARGET_XLEN=32 TARGET_PROC=hazard3 build_app
+	$(MAKE) TARGET_PROC=hazard3 build_app
 
 clean:
 	rm -rf $(CMAKE_BUILD_DIR)
