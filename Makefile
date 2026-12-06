@@ -149,8 +149,7 @@ test_all:
 	$(call run_test_case,1/3,hazard3,32,PASS)
 	$(call run_test_case,2/3,hazard3,64,FAIL)
 	$(call run_test_case,3/3,generic,32,PASS)
-	@# TODO: Once rv64 support is added, change 1/3..3/3 to 1/4..4/4 and uncomment:
-	@# $(call run_test_case,4/4,generic,64,PASS)
+	@$(call run_test_case,4/4,generic,64,PASS)
 	@printf "\n\033[1;32mAll toolchain matrix tests passed.\033[0m\n"
 
 fast_test:
