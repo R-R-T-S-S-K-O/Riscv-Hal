@@ -1,3 +1,9 @@
+# ==============================================================================
+# Build & Target Configuration
+# ==============================================================================
+MAKEFLAGS            += --no-print-directory
+.DEFAULT_GOAL        := all
+
 CMAKE_BUILD_DIR      := ./.build
 
 TARGET_PROC          ?= generic
@@ -20,6 +26,9 @@ CMAKE_TOOLCHAIN_FILE ?= cmake/toolchains/rv$(TARGET_XLEN)-toolchain.cmake
 CMAKE_APP_ELF        := $(CMAKE_BUILD_DIR)/riscvlib_app
 QEMU_BIN             ?= qemu-system-riscv$(TARGET_XLEN)
 
+# ==============================================================================
+# CSR Codegen & Core Paths
+# ==============================================================================
 CSRS_CODEGEN_DIR     := codegen/csrs
 CSR_YAML_DIR         := $(CSRS_CODEGEN_DIR)/sourcefiles
 CSR_TEMPLATE         := $(CSRS_CODEGEN_DIR)/templates/csr_template.json
@@ -45,7 +54,56 @@ GEN_CORE_JSON        := $(GEN_DIR)/csrs_$(TARGET_PROC_SAFE).json
 GEN_H_FILE           := $(GEN_DIR)/csrs_$(TARGET_PROC_SAFE)_$(TARGET_XLEN).h
 GEN_WRAPPER_FILE     := $(GEN_DIR)/riscv_csrs.h
 
-.PHONY: setup all fast_test clean clean_csr_json configure gen_csr_json gen_core_csr_json merge_csr resolve_csr gen_csr build_test build_app verify_app run_app
+# ==============================================================================
+# Helper Macros
+# ==============================================================================
+define run_test_case
+	@printf "\n\033[1;34m==> [%s] core=%s, xlen=%s (expected: %s)\033[0m\n" "$(1)" "$(2)" "$(3)" "$(4)"; \
+	log_file=$$(mktemp); \
+	if $(MAKE) CMAKE_BUILD_DIR=$(CMAKE_BUILD_DIR)/$(2)_$(3) TARGET_PROC=$(2) TARGET_XLEN=$(3) build_test >"$$log_file" 2>&1; then \
+		if [ "$(4)" = "PASS" ]; then \
+			printf "\033[1;32m[PASS]\033[0m %s (rv%s)\n" "$(2)" "$(3)"; \
+			rm -f "$$log_file"; \
+		else \
+			printf "\033[1;31m[FAIL]\033[0m %s (rv%s) succeeded unexpectedly\n" "$(2)" "$(3)"; \
+			cat "$$log_file"; rm -f "$$log_file"; exit 1; \
+		fi; \
+	else \
+		if [ "$(4)" = "FAIL" ]; then \
+			printf "\033[1;32m[PASS]\033[0m %s (rv%s) rejected as expected\n" "$(2)" "$(3)"; \
+			rm -f "$$log_file"; \
+		else \
+			printf "\033[1;31m[FAIL]\033[0m %s (rv%s) build failed:\n" "$(2)" "$(3)"; \
+			cat "$$log_file"; rm -f "$$log_file"; exit 1; \
+		fi; \
+	fi
+endef
+
+# ==============================================================================
+# Phony Targets
+# ==============================================================================
+.PHONY: all help setup \
+        configure build_test build_app verify_app run_app \
+        test_all fast_test \
+        gen_csr_json gen_core_csr_json merge_csr resolve_csr gen_csr \
+        clean clean_csr_json
+
+all: build_app
+
+help:
+	@printf "Targets:\n"
+	@printf "  all           Build bare-metal application (default)\n"
+	@printf "  configure     Generate CSR JSONs and configure CMake\n"
+	@printf "  build_test    Build static library and toolchain test\n"
+	@printf "  build_app     Build bare-metal test executable\n"
+	@printf "  verify_app    Inspect ELF headers and verify generated CSR files\n"
+	@printf "  run_app       Run bare-metal ELF in QEMU\n"
+	@printf "  test_all      Run full core/XLEN matrix test suite\n"
+	@printf "  fast_test     Quick build check for hazard3 (rv32)\n"
+	@printf "  gen_csr       Generate CSR JSON bundles and C99 headers\n"
+	@printf "  clean         Remove build directory ($(CMAKE_BUILD_DIR))\n"
+	@printf "  clean_csr_json Remove generated per-CSR JSON files\n"
+	@printf "\nVariables: TARGET_PROC=$(TARGET_PROC) TARGET_XLEN=$(TARGET_XLEN)\n"
 
 # Run only once
 setup:
@@ -53,24 +111,53 @@ setup:
 	pip install --upgrade cmake
 	sudo apt-get update && sudo apt-get install -y build-essential gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
 
-all: build_app
-
-fast_test:
-	$(MAKE) TARGET_PROC=hazard3 build_app
-
-clean:
-	rm -rf $(CMAKE_BUILD_DIR)
-
-clean_csr_json:
-	rm -rf $(CSR_GEN_DIR)/*.json $(CSRS_CODEGEN_DIR)/csrs.json
-	rm -rf $(CORE_GEN_DIR)/*.json
-
+# ==============================================================================
+# CMake Configuration & Build Targets
+# ==============================================================================
 configure: gen_csr_json gen_core_csr_json
 	cmake -S . -B $(CMAKE_BUILD_DIR) \
 		-DCMAKE_TOOLCHAIN_FILE=$(CMAKE_TOOLCHAIN_FILE) \
 		-DTARGET_PROC=$(TARGET_PROC) \
 		-DTARGET_XLEN=$(TARGET_XLEN)
 
+build_test: configure
+	@echo "Building library and toolchain test..."
+	cmake --build $(CMAKE_BUILD_DIR) --target riscvlib_tests
+
+build_app: configure
+	@echo "Building bare-metal app..."
+	cmake --build $(CMAKE_BUILD_DIR) --target riscvlib_app
+
+verify_app: build_app
+	@echo "Verifying bare-metal ELF..."
+	file "$(CMAKE_APP_ELF)"
+	riscv64-linux-gnu-objdump -h "$(CMAKE_APP_ELF)"
+	test -f "$(CSRS_MERGED_JSON)"
+	@if [ -f "$(CORE_SPEC_JSON)" ]; then test -f "$(GEN_CORE_JSON)"; fi
+	test -f "$(GEN_H_FILE)"
+	test -f "$(GEN_WRAPPER_FILE)"
+
+run_app: build_app
+	$(QEMU_BIN) -machine virt -nographic -bios none -kernel "$(CMAKE_APP_ELF)"
+
+# ==============================================================================
+# Test Suites
+# ==============================================================================
+test_all:
+	@printf "Running toolchain matrix tests...\n"
+	@$(MAKE) clean
+	$(call run_test_case,1/3,hazard3,32,PASS)
+	$(call run_test_case,2/3,hazard3,64,FAIL)
+	$(call run_test_case,3/3,generic,32,PASS)
+	@$(call run_test_case,4/4,generic,64,PASS)
+	@printf "\n\033[1;32mAll toolchain matrix tests passed.\033[0m\n"
+
+fast_test:
+	$(MAKE) TARGET_PROC=hazard3 build_app
+
+# ==============================================================================
+# CSR Code Generation Pipeline
+# ==============================================================================
 $(CSR_GEN_DIR)/%.json: $(CSR_YAML_DIR)/%.yaml $(CSR_TEMPLATE) $(CSR_GEN_JSON_SCRIPT)
 	@mkdir -p $(CSR_GEN_DIR)
 	python3 $(CSR_GEN_JSON_SCRIPT) "$<" "$(CSR_GEN_DIR)" "$(CSR_TEMPLATE)"
@@ -107,22 +194,12 @@ gen_csr: configure
 	test -f "$(GEN_H_FILE)"
 	test -f "$(GEN_WRAPPER_FILE)"
 
-build_test: configure
-	@echo "Building library and toolchain test..."
-	cmake --build $(CMAKE_BUILD_DIR) --target riscvlib_tests
+# ==============================================================================
+# Cleanup
+# ==============================================================================
+clean:
+	rm -rf $(CMAKE_BUILD_DIR)
 
-build_app: configure
-	@echo "Building bare-metal app..."
-	cmake --build $(CMAKE_BUILD_DIR) --target riscvlib_app
-
-verify_app: build_app
-	@echo "Verifying bare-metal ELF..."
-	file "$(CMAKE_APP_ELF)"
-	riscv64-linux-gnu-objdump -h "$(CMAKE_APP_ELF)"
-	test -f "$(CSRS_MERGED_JSON)"
-	@if [ -f "$(CORE_SPEC_JSON)" ]; then test -f "$(GEN_CORE_JSON)"; fi
-	test -f "$(GEN_H_FILE)"
-	test -f "$(GEN_WRAPPER_FILE)"
-
-run_app: build_app
-	$(QEMU_BIN) -machine virt -nographic -bios none -kernel "$(CMAKE_APP_ELF)"
+# clean_csr_json:
+#	rm -rf $(CSR_GEN_DIR)/*.json $(CSRS_CODEGEN_DIR)/csrs.json
+#	rm -rf $(CORE_GEN_DIR)/*.json
