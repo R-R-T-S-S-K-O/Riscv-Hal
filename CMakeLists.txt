@@ -264,7 +264,7 @@ endif()
 
 # ------------- Toolchain test -------------
 add_library(riscvlib_tests STATIC
-    tests/toolchain/lib_test.c
+    tests/toolchain/expose.c
 )
 
 target_link_libraries(riscvlib_tests
