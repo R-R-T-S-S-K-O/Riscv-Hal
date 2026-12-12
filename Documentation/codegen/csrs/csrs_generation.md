@@ -531,7 +531,7 @@ The wrapper header is instantiated at CMake configure time from [`codegen/csrs/t
 #endif /* RISCV_CSRS_WRAPPER_H */
 ```
 
-During configuration, CMake substitutes `@TARGET_PROC_SAFE@`, `@TARGET_XLEN@`, and `@CSRS_OUT_H_FILENAME@` (e.g., `csrs_generic_rv32.h` or `csrs_hazard3_rv32.h`) and writes `riscv_csrs.h` directly into `${CMAKE_CURRENT_BINARY_DIR}/gen/<core>_rv<xlen>/` alongside the generated CSR header. If [`codegen/csrs/templates/riscv_csrs.c.in`](../../../codegen/csrs/templates/riscv_csrs.c.in) is present, CMake also instantiates `${CMAKE_CURRENT_BINARY_DIR}/gen/<core>_rv<xlen>/riscv_csrs.c` and compiles it into `riscvlib` (falling back to `src/riscv/csrs/riscv_csrs.c` otherwise).
+During configuration, CMake substitutes `@TARGET_PROC_SAFE@`, `@TARGET_XLEN@`, and `@CSRS_OUT_H_FILENAME@` (e.g., `csrs_generic_rv32.h` or `csrs_hazard3_rv32.h`) and writes `riscv_csrs.h` directly into `${CMAKE_CURRENT_BINARY_DIR}/gen/<core>_rv<xlen>/` alongside the generated CSR header. If [`codegen/csrs/templates/riscv_csrs.c.in`](../../../codegen/csrs/templates/riscv_csrs.c.in) is present, CMake also instantiates `${CMAKE_CURRENT_BINARY_DIR}/gen/<core>_rv<xlen>/riscv_csrs.c` and compiles it into `riscv-hal` (falling back to `src/riscv/csrs/riscv_csrs.c` otherwise).
 
 ### 10.2 Build Orchestration & Configuration Validation
 
@@ -545,7 +545,7 @@ The top-level [`Makefile`](../../../Makefile) and [`CMakeLists.txt`](../../../CM
 * **Per-Build Bundle Merging & Core Resolution (`CMakeLists.txt`):**
   * Inside `generate_csrs`, CMake invokes `merge_csrs_json.py --deterministic` to emit `.build/gen/<core>_rv<xlen>/csrs.json` for the active build configuration.
   * When `cores/<core>/<core>_core.json` exists, CMake runs `resolve_core_csrs.py` to emit `.build/gen/<core>_rv<xlen>/csrs_<core>.json` and passes it to `csrs_gen_header.py`.
-* **Header Emission & Target Export:** `csrs_gen_header.py` emits `csrs_<core>_rv<xlen>.h`, while `riscvlib` exports both `riscv_csrs.h` and `csrs_<core>_rv<xlen>.h` via `target_include_directories` and `FILE_SET generated_headers`.
+* **Header Emission & Target Export:** `csrs_gen_header.py` emits `csrs_<core>_rv<xlen>.h`, while `riscv-hal` exports both `riscv_csrs.h` and `csrs_<core>_rv<xlen>.h` via `target_include_directories` and `FILE_SET generated_headers`.
 
 ### 10.3 Library Umbrella Inclusion (`riscv_lib.h`)
 

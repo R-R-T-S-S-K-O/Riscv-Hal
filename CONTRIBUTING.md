@@ -94,7 +94,7 @@ Before marking a Pull Request ready for merge, run the operational verification 
 | Command | Operational Scope & Expected Result |
 | :--- | :--- |
 | `make test_all` | Runs isolated builds (`build_test`) across the entire active core/XLEN matrix (`hazard3` RV32, `hazard3` RV64 negative check, `generic` RV32) and verifies that all configurations match their expected `PASS`/`FAIL` outcome. |
-| `make TARGET_PROC=<core> verify_app` | Builds the bare-metal test executable (`riscvlib_app`), inspects the generated ELF sections via `objdump`, and verifies that all expected CSR JSON bundles and C99 headers (`csrs_<core>_<xlen>.h`, `riscv_csrs.h`) are generated. |
+| `make TARGET_PROC=<core> verify_app` | Builds the bare-metal test executable (`riscv-hal_app`), inspects the generated ELF sections via `objdump`, and verifies that all expected CSR JSON bundles and C99 headers (`csrs_<core>_<xlen>.h`, `riscv_csrs.h`) are generated. |
 
 ### Documentation & Traceability
 

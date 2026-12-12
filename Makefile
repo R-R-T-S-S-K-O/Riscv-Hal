@@ -23,7 +23,7 @@ else
 endif
 
 CMAKE_TOOLCHAIN_FILE ?= cmake/toolchains/rv$(TARGET_XLEN)-toolchain.cmake
-CMAKE_APP_ELF        := $(CMAKE_BUILD_DIR)/riscvlib_app
+CMAKE_APP_ELF        := $(CMAKE_BUILD_DIR)/riscv-hal_app
 QEMU_BIN             ?= qemu-system-riscv$(TARGET_XLEN)
 
 # ==============================================================================
@@ -122,11 +122,11 @@ configure: gen_csr_json gen_core_csr_json
 
 build_test: configure
 	@echo "Building library and toolchain test..."
-	cmake --build $(CMAKE_BUILD_DIR) --target riscvlib_tests
+	cmake --build $(CMAKE_BUILD_DIR) --target riscv-hal_tests
 
 build_app: configure
 	@echo "Building bare-metal app..."
-	cmake --build $(CMAKE_BUILD_DIR) --target riscvlib_app
+	cmake --build $(CMAKE_BUILD_DIR) --target riscv-hal_app
 
 verify_app: build_app
 	@echo "Verifying bare-metal ELF..."

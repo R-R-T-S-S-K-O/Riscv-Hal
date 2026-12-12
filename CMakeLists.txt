@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 4.3.4)
 
-project(riscvlib
+project(riscv-hal
     VERSION 0.1.0
     LANGUAGES C ASM
 )
@@ -87,7 +87,7 @@ if(TARGET_PROC_SAFE STREQUAL "hazard3" AND NOT TARGET_XLEN STREQUAL "32")
     message(FATAL_ERROR "ERROR: 'hazard3' core supports only XLEN=32 (got XLEN=${TARGET_XLEN})")
 endif()
 
-message(STATUS "riscvlib target configuration: core=${TARGET_PROC_SAFE}, XLEN=${TARGET_XLEN}")
+message(STATUS "riscv-hal target configuration: core=${TARGET_PROC_SAFE}, XLEN=${TARGET_XLEN}")
 
 # Check consistency between TARGET_XLEN and active C compiler pointer width (when cross-compiling)
 if(CMAKE_CROSSCOMPILING AND DEFINED CMAKE_SIZEOF_VOID_P)
@@ -234,19 +234,19 @@ add_custom_target(generate_csrs
 )
 
 # ------------- Library (STATIC) -------------
-add_library(riscvlib STATIC
+add_library(riscv-hal STATIC
     "${RISCV_CSRS_C_SOURCE}"
 )
 
-add_dependencies(riscvlib generate_csrs)
+add_dependencies(riscv-hal generate_csrs)
 
-target_include_directories(riscvlib
+target_include_directories(riscv-hal
     PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/include"
         "${CSRS_GEN_DIR}"
 )
 
-target_sources(riscvlib
+target_sources(riscv-hal
     PUBLIC
         FILE_SET generated_headers
         TYPE HEADERS
@@ -263,13 +263,13 @@ endif()
 # --------------------------------------------
 
 # ------------- Toolchain test -------------
-add_library(riscvlib_tests STATIC
+add_library(riscv-hal_tests STATIC
     tests/toolchain/expose.c
 )
 
-target_link_libraries(riscvlib_tests
+target_link_libraries(riscv-hal_tests
     PRIVATE
-        riscvlib
+        riscv-hal
 )
 # ------------------------------------------
 
@@ -279,23 +279,23 @@ if(NOT EXISTS "${APP_LINKER_SCRIPT}")
     message(FATAL_ERROR "ERROR: Linker script not found: ${APP_LINKER_SCRIPT}")
 endif()
 
-add_executable(riscvlib_app
+add_executable(riscv-hal_app
     tests/lib/start.s
     tests/lib/main.c
 )
 
-target_link_libraries(riscvlib_app
+target_link_libraries(riscv-hal_app
     PRIVATE
-        riscvlib
+        riscv-hal
 )
 
-target_link_options(riscvlib_app
+target_link_options(riscv-hal_app
     PRIVATE
         -nostdlib
         "-T${APP_LINKER_SCRIPT}"
 )
 
-set_target_properties(riscvlib_app PROPERTIES
+set_target_properties(riscv-hal_app PROPERTIES
     LINK_DEPENDS "${APP_LINKER_SCRIPT}"
 )
 # ----------------------------------------
